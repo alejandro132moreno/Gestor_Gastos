@@ -1,6 +1,6 @@
 # Gestor de Gastos Agrícolas 🌾
 
-Sistema integral para la gestión y control de gastos, presupuestos, ciclos de cultivo e inventario, optimizado para operaciones agrícolas (producción de jitomate y afines). Desarrollado con un frontend moderno en React (Vite + TypeScript + TailwindCSS) y un backend robusto en Python (FastAPI + DynamoDB).
+Sistema integral para la gestión y control de gastos, presupuestos, ciclos de cultivo e inventario, optimizado para operaciones agrícolas (producción de jitomate y afines). Desarrollado con un frontend moderno en React (Vite + TypeScript + TailwindCSS) y un backend robusto en Python (FastAPI + MongoDB).
 
 * 📑 **Documentación de Endpoints del API:** Puedes consultar el catálogo completo de endpoints y esquemas de JSON en [api_documentation.md](file:///c:/Control_Gastos/Gestor_Gastos/docs/api_documentation.md).
 
@@ -24,19 +24,19 @@ graph TD
     subgraph Servidor [Backend - FastAPI]
         Endpoints["Rutas / Endpoints (FastAPI)"]
         AuthMid["Middleware de Auth (JWT / Roles)"]
-        DBProxy["DynamoDB Table Proxy"]
+        DBLayer["Capa de Datos (PyMongo)"]
         Storage["Storage Service (S3 Local/AWS)"]
 
         Endpoints --> AuthMid
-        Endpoints --> DBProxy
+        Endpoints --> DBLayer
         Endpoints --> Storage
     end
 
-    subgraph Persistencia [Base de Datos - AWS]
-        DynamoDB[("Amazon DynamoDB (Single Table Design)")]
+    subgraph Persistencia [Base de Datos y Almacenamiento]
+        MongoDB[("MongoDB (Colecciones por Entidad)")]
         S3["AWS S3 (Comprobantes / Recibos)"]
 
-        DBProxy --> DynamoDB
+        DBLayer --> MongoDB
         Storage --> S3
     end
 
@@ -54,34 +54,25 @@ graph TD
 
 ---
 
-## 💾 2. Modelo de Datos de DynamoDB (Diseño Single-Table)
+## 💾 2. Modelo de Datos en MongoDB
 
-El proyecto utiliza un diseño de **Tabla Única (Single-Table Design)** en DynamoDB para maximizar la velocidad de lectura y simplificar las relaciones relacionales sin necesidad de múltiples tablas. La tabla principal se llama `Control_Gastos`.
+El proyecto utiliza **MongoDB** (base de datos `control_gastos` por defecto) con colecciones separadas por entidad e índices sobre `id`, `email` (único en `users`) y campos de filtrado frecuentes (`date`, `category`, `crop_cycle`, `plot_id`, `month`).
 
-### Índices de la Tabla:
-* **Primary Key (Llave Primaria Compuesta):**
-  * **Partition Key (PK):** `gasto_id` (String)
-  * **Sort Key (SK):** `fecha_gasto_id` (String)
-* **Global Secondary Index (GSI):**
-  * **Nombre:** `EmailIndex`
-  * **Partition Key:** `email` (String)
-  * **Sort Key:** Ninguno (Proyecta todos los atributos para búsquedas rápidas de usuarios).
+### Colecciones Principales:
 
-### Mapeo de Entidades en la Tabla Única:
-
-| Entidad (`entity_type`) | Valor de Partition Key (`gasto_id`) | Valor de Sort Key (`fecha_gasto_id`) | Atributos Específicos / Adicionales |
+| Colección | Entidad (`entity_type`) | Campos Clave / Índices | Atributos Principales |
 | :--- | :--- | :--- | :--- |
-| **USER** | `user_<uuid>` | `PROFILE` | `email`, `full_name`, `password` (hashed), `role`, `currency`, `theme`, `default_plot_id`, `default_crop_cycle_id` |
-| **EXPENSE** | `<uuid>` | `<date>` (e.g. `2026-06-08`) | `amount`, `description`, `category`, `subcategory`, `crop_cycle` (ID), `plot_id`, `provider_name`, `receipt_url` |
-| **CATEGORY** | `cat_<uuid>` | `CATEGORY` | `name`, `icon`, `color`, `subcategories` (List), `priority` |
-| **BUDGET** | `bud_<uuid>` | `BUDGET#<month_or_cycle>` | `category_id`, `month`, `crop_cycle_id`, `amount`, `spent` |
-| **PLOT** (Lote) | `plot_<uuid>` | `PLOT` | `name`, `type` (`invernadero`, `suelo_abierto`, `hidroponia`), `hectareas`, `capacidad_plantas` |
-| **CROP_CYCLE** | `cycle_<uuid>` | `CROP_CYCLE` | `name`, `start_date`, `end_date`, `hectareas`, `variety`, `plot_id`, `total_harvest_kg`, `status` |
-| **INVENTORY_ITEM** | `inv_<uuid>` | `INVENTORY_ITEM` | `name`, `category`, `unit`, `current_stock`, `average_cost`, `date_added`, `provider_name` |
-| **INVENTORY_TRANSACTION**| `tx_<uuid>` | `INVENTORY_TRANSACTION` | `item_id`, `transaction_type` (`IN`/`OUT`), `quantity`, `unit_cost`, `total_cost`, `date`, `related_entity_id`, `notes` |
-| **PROVIDER** | `prov_<uuid>` | `PROVIDER` | `name`, `contact_name`, `phone`, `email`, `service_type`, `notes`, `products` (List) |
-| **ALERT** | `alert#<budget_id>#<threshold>` | `ALERT` | `budget_id`, `category_name`, `month`, `spent`, `limit`, `percentage`, `message`, `date_triggered`, `resolved` |
-| **BLACKLIST** (Token) | `blacklist#<token_signature>`| `BLACKLIST` | `token` (Guardado al hacer logout) |
+| `users` | **USER** | `id` (único), `email` (único) | `email`, `full_name`, `password` (hashed), `role`, `currency`, `theme`, `default_plot_id`, `default_crop_cycle_id` |
+| `expenses` | **EXPENSE** | `id` (único), `date`, `category`, `crop_cycle`, `plot_id` | `amount`, `description`, `category`, `subcategory`, `crop_cycle`, `plot_id`, `provider_name`, `date`, `receipt_url` |
+| `categories` | **CATEGORY** | `id` (único) | `name`, `icon`, `color`, `subcategories` (List), `priority` |
+| `budgets` | **BUDGET** | `id` (único), `month`, `crop_cycle_id` | `category_id`, `month`, `crop_cycle_id`, `amount`, `spent` |
+| `plots` | **PLOT** (Lote) | `id` (único) | `name`, `type` (`invernadero`, `suelo_abierto`, `hidroponia`), `hectareas`, `capacidad_plantas` |
+| `crop_cycles` | **CROP_CYCLE** | `id` (único) | `name`, `start_date`, `end_date`, `hectareas`, `variety`, `plot_id`, `total_harvest_kg`, `status` |
+| `inventory_items` | **INVENTORY_ITEM** | `id` (único) | `name`, `category`, `unit`, `current_stock`, `average_cost`, `date_added`, `provider_name` |
+| `inventory_transactions` | **INVENTORY_TRANSACTION** | `id` (único), `date` | `item_id`, `transaction_type` (`IN`/`OUT`), `quantity`, `unit_cost`, `total_cost`, `date`, `related_entity_id`, `notes` |
+| `providers` | **PROVIDER** | `id` (único) | `name`, `contact_name`, `phone`, `email`, `service_type`, `notes`, `products` (List) |
+| `alerts` | **ALERT** | `id` (único) | `budget_id`, `category_name`, `month`, `spent`, `limit`, `percentage`, `message`, `date_triggered`, `resolved` |
+| `token_blacklist` | **BLACKLIST** | `signature` (único) | `signature`, `token` (Guardado al hacer logout) |
 
 ---
 
@@ -90,7 +81,7 @@ El proyecto utiliza un diseño de **Tabla Única (Single-Table Design)** en Dyna
 ### Requisitos Previos:
 * Python 3.10 o superior instalado.
 * Node.js v18 o superior con npm.
-* Acceso a una tabla de DynamoDB o credenciales de AWS.
+* MongoDB corriendo localmente (por defecto en `mongodb://localhost:27017`) o una URI de MongoDB Atlas.
 
 ### Paso 1: Configurar el Backend (FastAPI)
 1. Navega a la carpeta del backend:
@@ -111,6 +102,8 @@ El proyecto utiliza un diseño de **Tabla Única (Single-Table Design)** en Dyna
    ```
 4. Configura el archivo de entorno `.env` en la carpeta `backend/`. Crea un archivo llamado `.env` basándote en la siguiente plantilla:
    ```env
+   MONGO_URI=mongodb://localhost:27017
+   MONGO_DB_NAME=control_gastos
    AWS_ACCESS_KEY_ID=tu_aws_access_key
    AWS_SECRET_ACCESS_KEY=tu_aws_secret_key
    AWS_DEFAULT_REGION=us-east-1

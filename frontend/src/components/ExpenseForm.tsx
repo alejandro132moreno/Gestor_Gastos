@@ -102,7 +102,7 @@ const ExpenseForm: React.FC<ExpenseFormProps> = ({ onSubmitExpense, isLoading, c
             }
         }
 
-        // Clean empty fields to avoid sending empty strings to DynamoDB if optional
+        // Clean empty fields to avoid sending empty strings when optional
         const payload: any = {
             ...data,
             subcategory: data.subcategory || undefined,

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { Expense, ExpenseInput, Category, CategoryInput, Budget, BudgetInput, InventoryItem, InventoryItemInput, Provider, ProviderInput } from '../types';
+import type { Expense, ExpenseInput, Category, CategoryInput, Budget, BudgetInput, InventoryItem, InventoryItemInput, Provider, ProviderInput, PlotForm, PlotFormInput } from '../types';
 import { useAuthStore } from '../store/useAuthStore';
 
 const API_URL = 'http://localhost:8000';
@@ -376,6 +376,44 @@ export const updateProvider = async (id: string, updates: Partial<ProviderInput>
 export const deleteProvider = async (id: string): Promise<boolean> => {
     try {
         await apiClient.delete(`/api/providers/${id}`);
+        return true;
+    } catch (e) {
+        console.error(e); return false;
+    }
+};
+
+// --- PLOT FORMS ---
+export const fetchPlotForms = async (plotId?: string): Promise<PlotForm[]> => {
+    try {
+        const params = plotId ? { plot_id: plotId } : {};
+        const { data } = await apiClient.get('/api/plot-forms', { params });
+        return data;
+    } catch (e) {
+        console.error(e); return [];
+    }
+};
+
+export const createPlotForm = async (form: PlotFormInput): Promise<PlotForm | null> => {
+    try {
+        const { data } = await apiClient.post('/api/plot-forms', form);
+        return data;
+    } catch (e) {
+        console.error(e); return null;
+    }
+};
+
+export const updatePlotForm = async (id: string, form: PlotFormInput): Promise<PlotForm | null> => {
+    try {
+        const { data } = await apiClient.put(`/api/plot-forms/${id}`, form);
+        return data;
+    } catch (e) {
+        console.error(e); return null;
+    }
+};
+
+export const deletePlotForm = async (id: string): Promise<boolean> => {
+    try {
+        await apiClient.delete(`/api/plot-forms/${id}`);
         return true;
     } catch (e) {
         console.error(e); return false;

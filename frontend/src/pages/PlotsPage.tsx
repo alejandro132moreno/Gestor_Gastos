@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Network, Plus, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Network, Plus, Trash2, ClipboardList } from 'lucide-react';
 import * as api from '../services/api';
 import type { Plot } from '../types';
 import PlotModal from '../components/PlotModal';
@@ -62,6 +63,27 @@ export default function PlotsPage() {
                                 <p style={{ fontWeight: 600 }}>{plot.capacidad_plantas || 0} p</p>
                             </div>
                         </div>
+
+                        <Link
+                            to={`/plot-forms?plotId=${plot.id}`}
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '0.5rem',
+                                padding: '0.6rem 1rem',
+                                borderRadius: '10px',
+                                background: 'rgba(16, 185, 129, 0.1)',
+                                border: '1px solid rgba(16, 185, 129, 0.25)',
+                                color: 'var(--primary)',
+                                textDecoration: 'none',
+                                fontSize: '0.9rem',
+                                fontWeight: 500,
+                            }}
+                        >
+                            <ClipboardList size={16} />
+                            Formularios (Productos / Clima / Suelo)
+                        </Link>
                     </div>
                 ))}
                 

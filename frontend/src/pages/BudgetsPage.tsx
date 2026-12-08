@@ -260,7 +260,7 @@ export default function BudgetsPage() {
             {activeCycleAlerts.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                     {activeCycleAlerts.map(alertItem => (
-                        <div key={alertItem.gasto_id} className="glass-panel" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem', borderLeft: '4px solid var(--danger)', backgroundColor: 'rgba(239, 68, 68, 0.05)' }}>
+                        <div key={alertItem.id ?? alertItem.gasto_id} className="glass-panel" style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem', borderLeft: '4px solid var(--danger)', backgroundColor: 'rgba(239, 68, 68, 0.05)' }}>
                             <div style={{ color: 'var(--danger)' }}><AlertTriangle size={24} /></div>
                             <div>
                                 <h4 style={{ fontWeight: 600, fontSize: '0.95rem', margin: 0 }}>Límite Superado ({alertItem.category_name})</h4>

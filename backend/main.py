@@ -14,7 +14,7 @@ import storage
 import auth
 import schemas
 
-app = FastAPI(title="Control de Gastos API", description="API para el sistema de control de gastos usando DynamoDB")
+app = FastAPI(title="Control de Gastos API", description="API para el sistema de control de gastos usando MongoDB")
 
 @app.on_event("startup")
 def startup_event():
@@ -183,8 +183,8 @@ def create_budget(budget: BudgetCreate, current_user: dict = Depends(check_roles
     return database.create_budget(budget.model_dump())
 
 @app.get("/api/budgets", response_model=List[Budget])
-def get_budgets(month: Optional[str] = Query(None), current_user: dict = Depends(get_current_user)):
-    return database.get_budgets(month)
+def get_budgets(month: Optional[str] = Query(None), crop_cycle_id: Optional[str] = Query(None), current_user: dict = Depends(get_current_user)):
+    return database.get_budgets(month=month, crop_cycle_id=crop_cycle_id)
 
 @app.delete("/api/budgets/{budget_id}")
 def delete_budget(budget_id: str, month: str, current_user: dict = Depends(check_roles(["Admin", "Gerente"]))):
@@ -240,6 +240,29 @@ def delete_plot(plot_id: str):
     success = database.delete_plot(plot_id)
     if not success:
          raise HTTPException(status_code=404, detail="Lote no encontrado.")
+    return {"message": "Success"}
+
+# --- PLOT FORMS (Productos, Clima y Suelo por Lote) ---
+@app.post("/api/plot-forms", response_model=schemas.PlotForm)
+def create_plot_form(form: schemas.PlotFormCreate, current_user: dict = Depends(get_current_user)):
+    return database.create_plot_form(form.model_dump())
+
+@app.get("/api/plot-forms", response_model=List[schemas.PlotForm])
+def get_plot_forms(plot_id: Optional[str] = Query(None), current_user: dict = Depends(get_current_user)):
+    return database.get_plot_forms(plot_id=plot_id)
+
+@app.put("/api/plot-forms/{form_id}", response_model=schemas.PlotForm)
+def update_plot_form(form_id: str, form: schemas.PlotFormCreate, current_user: dict = Depends(get_current_user)):
+    res = database.update_plot_form(form_id, form.model_dump())
+    if not res:
+        raise HTTPException(status_code=404, detail="Formulario de lote no encontrado.")
+    return res
+
+@app.delete("/api/plot-forms/{form_id}")
+def delete_plot_form(form_id: str, current_user: dict = Depends(get_current_user)):
+    success = database.delete_plot_form(form_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Formulario de lote no encontrado.")
     return {"message": "Success"}
 
 # --- EPIC 9: INVENTORY ---

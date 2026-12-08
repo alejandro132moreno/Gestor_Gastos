@@ -5,6 +5,7 @@ import CategoriesPage from './pages/CategoriesPage';
 import ExpensesPage from './pages/ExpensesPage';
 import BudgetsPage from './pages/BudgetsPage';
 import PlotsPage from './pages/PlotsPage';
+import PlotFormsPage from './pages/PlotFormsPage';
 import CropCyclesPage from './pages/CropCyclesPage';
 import InventoryPage from './pages/InventoryPage';
 import ProvidersPage from './pages/ProvidersPage';
@@ -25,6 +26,7 @@ function App() {
                         <Route index element={<DashboardPage />} />
                         <Route path="expenses" element={<ExpensesPage />} />
                         <Route path="inventory" element={<InventoryPage />} />
+                        <Route path="plot-forms" element={<PlotFormsPage />} />
                         
                         {/* Admin, Gerente, Supervisor */}
                         <Route element={<ProtectedRoute allowedRoles={['Admin', 'Gerente', 'Supervisor']} />}>

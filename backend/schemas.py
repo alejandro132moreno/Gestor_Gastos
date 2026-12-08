@@ -204,3 +204,54 @@ class Provider(ProviderBase):
 
     class Config:
         from_attributes = True
+
+
+class PlotFormProduct(BaseModel):
+    id: str
+    name: str
+    category: Optional[str] = None
+    quantity: float = 0.0
+    unit: str = "Kg"
+    notes: Optional[str] = None
+
+
+class ClimateConditions(BaseModel):
+    temperature_c: Optional[float] = None
+    humidity_pct: Optional[float] = None
+    weather: Optional[str] = None
+    rainfall_mm: Optional[float] = None
+    sunlight_hours: Optional[float] = None
+    wind_speed_kmh: Optional[float] = None
+    notes: Optional[str] = None
+
+
+class SoilConditions(BaseModel):
+    soil_type: Optional[str] = None
+    ph: Optional[float] = None
+    moisture_pct: Optional[float] = None
+    electrical_conductivity: Optional[float] = None
+    organic_matter_pct: Optional[float] = None
+    drainage: Optional[str] = None
+    nutrients_notes: Optional[str] = None
+
+
+class PlotFormBase(BaseModel):
+    plot_id: str
+    title: str
+    date: str
+    products: List[PlotFormProduct] = []
+    climate_conditions: ClimateConditions = ClimateConditions()
+    soil_conditions: SoilConditions = SoilConditions()
+    notes: Optional[str] = None
+    entity_type: str = "PLOT_FORM"
+
+
+class PlotFormCreate(PlotFormBase):
+    pass
+
+
+class PlotForm(PlotFormBase):
+    id: str
+
+    class Config:
+        from_attributes = True

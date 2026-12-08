@@ -111,3 +111,45 @@ export interface Provider {
 }
 
 export type ProviderInput = Omit<Provider, 'id'>;
+
+export interface PlotFormProduct {
+    id: string;
+    name: string;
+    category?: string;
+    quantity: number;
+    unit: string;
+    notes?: string;
+}
+
+export interface ClimateConditions {
+    temperature_c?: number;
+    humidity_pct?: number;
+    weather?: string;
+    rainfall_mm?: number;
+    sunlight_hours?: number;
+    wind_speed_kmh?: number;
+    notes?: string;
+}
+
+export interface SoilConditions {
+    soil_type?: string;
+    ph?: number;
+    moisture_pct?: number;
+    electrical_conductivity?: number;
+    organic_matter_pct?: number;
+    drainage?: string;
+    nutrients_notes?: string;
+}
+
+export interface PlotForm {
+    id: string;
+    plot_id: string;
+    title: string;
+    date: string;
+    products: PlotFormProduct[];
+    climate_conditions: ClimateConditions;
+    soil_conditions: SoilConditions;
+    notes?: string;
+}
+
+export type PlotFormInput = Omit<PlotForm, 'id'>;

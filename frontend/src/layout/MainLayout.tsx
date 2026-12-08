@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Receipt, ScrollText, Building2, Wallet, Network, RefreshCcw, Package, LogOut, Truck } from 'lucide-react';
+import { LayoutDashboard, Receipt, ScrollText, Building2, Wallet, Network, RefreshCcw, Package, LogOut, Truck, ClipboardList } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import * as api from '../services/api';
 import '../index.css';
@@ -61,6 +61,7 @@ export default function MainLayout() {
                     {(user?.role === 'Admin' || user?.role === 'Gerente') && (
                         <NavLink to="/plots" current={location.pathname} icon={<Network size={18} />} text="Lotes" />
                     )}
+                    <NavLink to="/plot-forms" current={location.pathname} icon={<ClipboardList size={18} />} text="Formularios" />
                     {(user?.role === 'Admin' || user?.role === 'Gerente' || user?.role === 'Supervisor') && (
                         <NavLink to="/crop-cycles" current={location.pathname} icon={<RefreshCcw size={18} />} text="Ciclos" />
                     )}
