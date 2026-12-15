@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CV - Alejandro Moreno | Soporte Técnico y Programador Desarrollador</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #eef2f9;
+            font-family: 'Inter', 'Segoe UI', Roboto, system-ui, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px 16px;
+        }
+
+        .cv {
+            max-width: 1100px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.12);
+            overflow: hidden;
+        }
+
+        /* HEADER */
+        .header {
+            background: #0b2b5c;
+            padding: 22px 28px 18px 28px;
+            color: white;
+        }
+        .name { font-size: 30px; font-weight: 600; letter-spacing: -0.3px; }
+        .subtitle {
+            font-size: 15px;
+            font-weight: 400;
+            color: #c9daf5;
+            margin-top: 5px;
+            margin-bottom: 16px;
+        }
+        .contact {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            font-size: 12px;
+            background: rgba(255,255,255,0.1);
+            padding: 10px 16px;
+            border-radius: 12px;
+        }
+
+        /* SECCIONES */
+        .section-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #1f509e;
+            border-bottom: 1.5px solid #dce5f2;
+            padding-bottom: 4px;
+            margin-bottom: 10px;
+        }
+        .profile-text { font-size: 12px; line-height: 1.5; color: #1e2f44; }
+
+        .skill-cat {
+            font-weight: 700;
+            font-size: 12px;
+            color: #0b2b5c;
+            display: block;
+        }
+        .skill-items {
+            font-size: 11.5px;
+            color: #2c4a6e;
+            line-height: 1.35;
+        }
+
+        .badge {
+            background: #eef2fc;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 10.5px;
+            font-weight: 500;
+            color: #1f509e;
+        }
+        .badge-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+        .job-title { font-weight: 700; font-size: 13px; color: #0b2b5c; }
+        .job-company { color: #1f509e; font-size: 12px; }
+        .job-date { font-size: 10.5px; color: #5e7d9e; }
+        .job-desc {
+            font-size: 11.5px;
+            color: #2c4a6e;
+            margin-top: 5px;
+            padding-left: 10px;
+            border-left: 2px solid #cbddea;
+        }
+
+        /* Proyecto destacado */
+        .star-project {
+            background: #f5f9ff;
+            border-left: 3px solid #1f509e;
+            padding: 10px 12px;
+            border-radius: 14px;
+            margin-bottom: 18px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+        .project-header {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            font-weight: 700;
+            font-size: 13px;
+            color: #0b2b5c;
+        }
+        .project-tech {
+            font-size: 10.5px;
+            margin-top: 6px;
+            color: #2c5a8c;
+            line-height: 1.4;
+        }
+
+        .edu-title { font-weight: 700; font-size: 12px; color: #0b2b5c; }
+        .edu-detail { font-size: 11px; color: #4a6a8c; }
+
+        .two-columns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            padding: 22px 28px 24px 28px;
+        }
+        .col-left { flex: 1.1; min-width: 210px; }
+        .col-right { flex: 2.2; min-width: 260px; }
+        .section { margin-bottom: 18px; }
+
+        .job-desc ul { margin-left: 16px; margin-top: 3px; }
+        .job-desc li { margin: 2px 0; }
+
+        /* Idiomas */
+        .language-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            font-size: 12px;
+            margin-bottom: 8px;
+            padding: 4px 0;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+        .language-name { font-weight: 700; color: #0b2b5c; }
+        .language-level {
+            color: #1f509e;
+            font-size: 11px;
+            background: #eef2fc;
+            padding: 2px 8px;
+            border-radius: 30px;
+        }
+
+        @media print {
+            body { background: white; padding: 0; margin: 0; }
+            .cv { box-shadow: none; border-radius: 0; }
+            .header, .badge, .star-project, .contact {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="cv">
+    <div class="header">
+        <div class="name">Nieves Alejandro Moreno Avila</div>
+        <div class="subtitle">Soporte Técnico · Programador / Desarrollador de Software</div>
+        <div class="contact">
+            <span>📞 +52 449 756 4013</span>
+            <span>📧 alejandro465moreno@gmail.com</span>
+            <span>🌐 github.com/alejandro132moreno</span>
+        </div>
+    </div>
+
+    <div class="two-columns">
+        <!-- COLUMNA IZQUIERDA -->
+        <div class="col-left">
+            <div class="section">
+                <div class="section-title">Perfil profesional</div>
+                <div class="profile-text">
+                    Ingeniero en Desarrollo y Gestión de Software con experiencia en <strong>soporte técnico</strong>, <strong>resolución de incidencias</strong> y <strong>desarrollo de software</strong>. Hábil en la atención a usuarios, diagnóstico y depuración de errores, e implementación de soluciones en entornos SQL/NoSQL. Conocimientos en seguridad informática y Kali Linux. Proactivo, resolutivo y orientado a resultados en entornos ágiles.
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Habilidades técnicas</div>
+                <div class="skill-block">
+                    <span class="skill-cat">Soporte técnico</span>
+                    <div class="skill-items">Atención a usuarios · Diagnóstico de incidencias · Depuración (debugging) · Documentación técnica · Postman · Linux</div>
+                </div>
+                <div class="skill-block">
+                    <span class="skill-cat">Lenguajes</span>
+                    <div class="skill-items">JavaScript, Python, PHP, SQL</div>
+                </div>
+                <div class="skill-block">
+                    <span class="skill-cat">Frontend</span>
+                    <div class="skill-items">HTML5, CSS, React, TypeScript</div>
+                </div>
+                <div class="skill-block">
+                    <span class="skill-cat">Backend</span>
+                    <div class="skill-items">Node.js, Express, API REST, Python, FastAPI</div>
+                </div>
+                <div class="skill-block">
+                    <span class="skill-cat">Bases de datos</span>
+                    <div class="skill-items">MySQL, SQL Server, PostgreSQL, MongoDB, DynamoDB</div>
+                </div>
+                <div class="skill-block">
+                    <span class="skill-cat">Herramientas ofimáticas</span>
+                    <div class="skill-items">Excel (intermedio-avanzado) · Power BI · Análisis de datos</div>
+                </div>
+                <div class="skill-block">
+                    <span class="skill-cat">DevOps & Herramientas</span>
+                    <div class="skill-items">Docker, Git, GitHub, Bitbucket, Linux (Kali), Postman</div>
+                </div>
+                <div class="skill-block">
+                    <span class="skill-cat">Metodologías</span>
+                    <div class="skill-items">Scrum, Agile · Gestión de tickets e incidencias</div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Idiomas</div>
+                <div class="language-item">
+                    <span class="language-name">Español</span>
+                    <span class="language-level">Nativo</span>
+                </div>
+                <div class="language-item">
+                    <span class="language-name">Inglés</span>
+                    <span class="language-level">Intermedio (A2) · Conversacional y técnico</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Aptitudes</div>
+                <div class="badge-list">
+                    <span class="badge">Atención al usuario</span>
+                    <span class="badge">Resolución de problemas</span>
+                    <span class="badge">Comunicación efectiva</span>
+                    <span class="badge">Trabajo bajo presión</span>
+                    <span class="badge">Liderazgo y motivación</span>
+                    <span class="badge">Gestión del tiempo</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Educación</div>
+                <div class="edu-item">
+                    <div class="edu-title">Ing. en Desarrollo y Gestión de Software</div>
+                    <div class="edu-detail">Universidad Tecnológica del Norte de Aguascalientes · Ago 2024 - Abr 2026 · Titulado</div>
+                </div>
+                <div class="edu-item">
+                    <div class="edu-title">TSU. Tecnologías de la Información</div>
+                    <div class="edu-detail">Desarrollo de Software Multiplataforma · Ago 2022 - Jul 2024</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUMNA DERECHA -->
+        <div class="col-right">
+            <!-- PROYECTO DESTACADO -->
+            <div class="star-project">
+                <div class="project-header">
+                    <span>🚀 Proyecto destacado · Desarrollador Freelance</span>
+                    <span style="font-size: 11px; color: #1f509e;">✅ Sept 2025 - Abr 2026</span>
+                </div>
+                <div style="font-size: 11px; margin: 4px 0 6px 0;">
+                    Desarrollo completo 100% autónomo · Sistema de control de gastos para productora agrícola AgroSader
+                </div>
+                <div class="project-tech">
+                    <strong>Frontend:</strong> TypeScript + React · 10 gráficas interactivas · Zustand · react-hook-form + Zod<br>
+                    <strong>Backend:</strong> Python + FastAPI · +30 endpoints · Swagger · JWT + refresh tokens · lógica agrícola (costo/kg, alertas 80%/100%, presupuesto por hectárea)<br>
+                    <strong>DB:</strong> DynamoDB (Single Table Design, GSI) · <strong>DevOps:</strong> Docker · Vercel + Render · tests &gt;80% cobertura
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Experiencia laboral</div>
+
+                <div class="job">
+                    <div class="job-header">
+                        <span class="job-title">Líder de área / Soporte operativo</span>
+                        <span class="job-date">Mar 2018 – Oct 2026</span>
+                    </div>
+                    <div class="job-company">Agrícola Agrosader</div>
+                    <div class="job-desc">
+                        <ul style="margin-left: 0; list-style: none; padding-left: 0;">
+                            <li>• Atención y resolución de incidencias operativas y de sistemas, dando seguimiento hasta su cierre</li>
+                            <li>• Supervisión y coordinación de actividades diarias de un equipo de +10 personas</li>
+                            <li>• Identificación, diagnóstico y solución de problemas en el área de trabajo</li>
+                            <li>• Establecimiento y seguimiento de objetivos y metas del área</li>
+                            <li>• Desarrollo y ejecución de planes de capacitación y formación del personal</li>
+                            <li>• Colaboración con otras áreas para cumplir con los objetivos establecidos</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="job">
+                    <div class="job-header">
+                        <span class="job-title">Desarrollo Backend</span>
+                        <span class="job-date">May 2026 – Ago 2026</span>
+                    </div>
+                    <div class="job-company">Integral Systems Solutions</div>
+                    <div class="job-desc">
+                        <ul style="margin-left: 0; list-style: none; padding-left: 0;">
+                            <li>• Desarrollo de la estructura del backend e integración de APIs</li>
+                            <li>• Prueba, validación y depuración de soluciones desarrolladas</li>
+                            <li>• Participación en proyectos de equipo bajo metodología ágil</li>
+                            <li>• Colaboración con otros profesionales para coordinar tareas y tiempos</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="job">
+                    <div class="job-header">
+                        <span class="job-title">Desarrollo Full Stack</span>
+                        <span class="job-date">May 2023 – Ago 2023</span>
+                    </div>
+                    <div class="job-company">Productora Agrícola Albarran</div>
+                    <div class="job-desc">
+                        <ul style="margin-left: 0; list-style: none; padding-left: 0;">
+                            <li>• Desarrollo de la estructura de páginas y aplicaciones web</li>
+                            <li>• Prueba, validación y depuración de soluciones desarrolladas</li>
+                            <li>• Integración de distintos elementos (gráficos, audio, video) en el sitio web</li>
+                            <li>• Participación en proyectos de equipo y coordinación de tareas y tiempos</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Logros clave</div>
+                <div class="badge-list">
+                    <span class="badge">🎯 Resolución de incidencias</span>
+                    <span class="badge">🏆 Proyecto real en producción</span>
+                    <span class="badge">🐳 Docker + despliegue cloud</span>
+                    <span class="badge">⚡ FastAPI + Swagger</span>
+                    <span class="badge">🗄️ SQL Server / DynamoDB</span>
+                    <span class="badge">👥 Liderazgo +10 personas</span>
+                    <span class="badge">🔐 Seguridad informática</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -16,6 +16,7 @@ import {
 import * as api from '../services/api';
 import type { Plot, PlotForm, PlotFormInput } from '../types';
 import PlotFormModal from '../components/modals/PlotFormModal';
+import { LabAnalysisTable, hasLabAnalysisData } from '../components/LabAnalysisSection';
 
 export default function PlotFormsPage() {
     const [searchParams, setSearchParams] = useSearchParams();
@@ -202,6 +203,9 @@ export default function PlotFormsPage() {
                     {filteredForms.map((form) => {
                         const c = form.climate_conditions || {};
                         const s = form.soil_conditions || {};
+                        const w = form.water_conditions || {};
+                        const hasSoilTable = hasLabAnalysisData(s.analysis);
+                        const hasWaterTable = hasLabAnalysisData(w.analysis);
 
                         return (
                             <div key={form.id} className="glass-panel" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
@@ -341,6 +345,38 @@ export default function PlotFormsPage() {
                                         </div>
                                     </div>
                                 </div>
+
+                                {/* Water Summary (if present) */}
+                                {(w.water_source || w.notes) && (
+                                    <div style={{ background: 'rgba(16, 185, 129, 0.06)', padding: '0.75rem', borderRadius: '10px', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem', fontSize: '0.85rem', fontWeight: 600, color: 'var(--primary)' }}>
+                                            <Droplets size={15} />
+                                            <span>Agua</span>
+                                        </div>
+                                        <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+                                            {w.water_source && <div>Fuente: <strong style={{ color: 'var(--text-main)' }}>{w.water_source}</strong></div>}
+                                            {w.notes && <div style={{ fontStyle: 'italic' }}>{w.notes}</div>}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Lab Analysis Tables for Soil & Water */}
+                                {(hasSoilTable || hasWaterTable) && (
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', borderTop: '1px solid var(--card-border)', paddingTop: '0.85rem' }}>
+                                        {hasSoilTable && (
+                                            <LabAnalysisTable
+                                                title="Análisis de Suelo"
+                                                analysis={s.analysis}
+                                            />
+                                        )}
+                                        {hasWaterTable && (
+                                            <LabAnalysisTable
+                                                title={w.water_source ? `Análisis ${w.water_source}` : 'Análisis de Agua'}
+                                                analysis={w.analysis}
+                                            />
+                                        )}
+                                    </div>
+                                )}
 
                                 {form.notes && (
                                     <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', borderTop: '1px solid var(--card-border)', paddingTop: '0.75rem' }}>

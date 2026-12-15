@@ -4,10 +4,12 @@ import { Network, Plus, Trash2, ClipboardList } from 'lucide-react';
 import * as api from '../services/api';
 import type { Plot } from '../types';
 import PlotModal from '../components/PlotModal';
+import PlotsCroquis from '../components/PlotsCroquis';
 
 export default function PlotsPage() {
     const [plots, setPlots] = useState<Plot[]>([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [prefillPlot, setPrefillPlot] = useState<{ name: string; type: string } | null>(null);
 
     useEffect(() => {
         loadPlots();
@@ -24,6 +26,16 @@ export default function PlotsPage() {
         loadPlots();
     };
 
+    const handleOpenNewModal = () => {
+        setPrefillPlot(null);
+        setIsModalOpen(true);
+    };
+
+    const handleCreateFromCroquis = (name: string, type: string) => {
+        setPrefillPlot({ name, type });
+        setIsModalOpen(true);
+    };
+
     return (
         <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '2rem', maxWidth: '1200px', margin: '0 auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
@@ -31,11 +43,13 @@ export default function PlotsPage() {
                     <h2 style={{ fontSize: '2rem', fontWeight: 600 }}>Lotes e Invernaderos</h2>
                     <p style={{ color: 'var(--text-muted)' }}>Gestiona los centros de costos fijos de tu producción agrónoma.</p>
                 </div>
-                <button className="btn" onClick={() => setIsModalOpen(true)} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <button className="btn" onClick={handleOpenNewModal} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <Plus size={20} />
                     Nuevo Lote
                 </button>
             </div>
+
+            <PlotsCroquis plots={plots} onCreateFromCroquis={handleCreateFromCroquis} />
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.5rem' }}>
                 {plots.map(plot => (
@@ -96,7 +110,21 @@ export default function PlotsPage() {
                 )}
             </div>
 
-            {isModalOpen && <PlotModal onClose={() => setIsModalOpen(false)} onSaved={() => { setIsModalOpen(false); loadPlots(); }} />}
+            {isModalOpen && (
+                <PlotModal
+                    initialName={prefillPlot?.name}
+                    initialType={prefillPlot?.type}
+                    onClose={() => {
+                        setIsModalOpen(false);
+                        setPrefillPlot(null);
+                    }}
+                    onSaved={() => {
+                        setIsModalOpen(false);
+                        setPrefillPlot(null);
+                        loadPlots();
+                    }}
+                />
+            )}
         </div>
     );
 }

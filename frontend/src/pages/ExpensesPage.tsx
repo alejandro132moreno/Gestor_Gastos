@@ -77,27 +77,36 @@ export default function ExpensesPage() {
         setIsLoading(false);
     };
 
-    const handleSubmitExpense = async (data: any) => {
+    const handleSubmitExpense = async (data: any): Promise<boolean> => {
         setIsLoading(true);
-        if (editingExpense) {
-            const result = await api.updateExpense(editingExpense.id, data);
-            if (result) {
-                setExpenses(expenses.map(e => e.id === editingExpense.id ? result : e));
-                setIsFormOpen(false);
-                setEditingExpense(null);
-            } else {
+        try {
+            if (editingExpense) {
+                const result = await api.updateExpense(editingExpense.id, data);
+                if (result) {
+                    setExpenses(expenses.map(e => e.id === editingExpense.id ? result : e));
+                    setIsFormOpen(false);
+                    setEditingExpense(null);
+                    return true;
+                }
                 alert('Error al actualizar gasto');
-            }
-        } else {
-            const result = await api.createExpense(data);
-            if (result) {
-                setExpenses([result, ...expenses]);
-                setIsFormOpen(false);
+                return false;
             } else {
+                const result = await api.createExpense(data);
+                if (result) {
+                    setExpenses([result, ...expenses]);
+                    setIsFormOpen(false);
+                    return true;
+                }
                 alert('Error al guardar gasto');
+                return false;
             }
+        } catch (err: any) {
+            const detail = err?.response?.data?.detail;
+            alert(detail || (editingExpense ? 'Error al actualizar gasto' : 'Error al guardar gasto'));
+            return false;
+        } finally {
+            setIsLoading(false);
         }
-        setIsLoading(false);
     };
 
     const handleDeleteExpense = async (id: string) => {

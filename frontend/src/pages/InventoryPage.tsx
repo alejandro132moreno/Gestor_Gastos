@@ -124,6 +124,12 @@ export default function InventoryPage() {
                                     <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '0.25rem' }}>
                                         Costo Promedio: ${item.average_cost.toFixed(2)} / {item.unit}
                                     </p>
+                                    {item.quantity_per_unit && item.quantity_per_unit > 0 && (
+                                        <p style={{ color: 'var(--secondary)', fontSize: '0.82rem', marginBottom: '0.25rem' }}>
+                                            Cantidad por {item.unit}: <strong>{item.quantity_per_unit} {item.content_unit || ''}</strong>
+                                            {item.average_cost > 0 && item.content_unit ? ` ($${(item.average_cost / item.quantity_per_unit).toFixed(4)} / ${item.content_unit})` : ''}
+                                        </p>
+                                    )}
                                     {item.date_added && (
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '0.25rem' }}>
                                             <Calendar size={14} />
@@ -147,7 +153,14 @@ export default function InventoryPage() {
                             }}>
                                 <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Stock Actual</p>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <p style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>{item.current_stock.toFixed(2)} <span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>{item.unit}</span></p>
+                                    <div>
+                                        <p style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>{item.current_stock.toFixed(2)} <span style={{ fontSize: '1rem', color: 'var(--text-muted)' }}>{item.unit}</span></p>
+                                        {item.quantity_per_unit && item.quantity_per_unit > 0 && item.content_unit && (
+                                            <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
+                                                Total: {(item.current_stock * item.quantity_per_unit).toLocaleString('es-MX', { maximumFractionDigits: 2 })} {item.content_unit}
+                                            </p>
+                                        )}
+                                    </div>
                                     <p style={{ fontSize: '1.25rem', fontWeight: 500, color: '#10b981' }}>${(item.current_stock * item.average_cost).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                                 </div>
                             </div>

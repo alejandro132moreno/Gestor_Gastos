@@ -6,11 +6,13 @@ import * as api from '../services/api';
 interface Props {
     onClose: () => void;
     onSaved: () => void;
+    initialName?: string;
+    initialType?: string;
 }
 
-export default function PlotModal({ onClose, onSaved }: Props) {
-    const [name, setName] = useState('');
-    const [type, setType] = useState('invernadero');
+export default function PlotModal({ onClose, onSaved, initialName = '', initialType = 'invernadero' }: Props) {
+    const [name, setName] = useState(initialName);
+    const [type, setType] = useState(initialType);
     const [hectareas, setHectareas] = useState('');
     const [capacidad, setCapacidad] = useState('');
     const [isLoading, setIsLoading] = useState(false);

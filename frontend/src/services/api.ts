@@ -108,21 +108,13 @@ export const fetchExpenses = async (filters?: {
 };
 
 export const createExpense = async (expense: ExpenseInput): Promise<Expense | null> => {
-    try {
-        const { data } = await apiClient.post('/api/expenses', expense);
-        return data;
-    } catch (e) {
-        console.error(e); return null;
-    }
+    const { data } = await apiClient.post('/api/expenses', expense);
+    return data;
 };
 
 export const updateExpense = async (id: string, expense: ExpenseInput): Promise<Expense | null> => {
-    try {
-        const { data } = await apiClient.put(`/api/expenses/${id}`, expense);
-        return data;
-    } catch (e) {
-        console.error(e); return null;
-    }
+    const { data } = await apiClient.put(`/api/expenses/${id}`, expense);
+    return data;
 };
 
 export const deleteExpense = async (id: string): Promise<boolean> => {

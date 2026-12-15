@@ -1,7 +1,17 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Plus, Trash2, CloudSun, Layers, Package } from 'lucide-react';
-import type { Plot, PlotForm, PlotFormInput, PlotFormProduct, ClimateConditions, SoilConditions } from '../../types';
+import { X, Plus, Trash2, CloudSun, Layers, Package, Droplets } from 'lucide-react';
+import type {
+    Plot,
+    PlotForm,
+    PlotFormInput,
+    PlotFormProduct,
+    ClimateConditions,
+    SoilConditions,
+    WaterConditions,
+    LabAnalysis,
+} from '../../types';
+import { LabAnalysisFields, cleanLabAnalysis } from '../LabAnalysisSection';
 
 interface PlotFormModalProps {
     isOpen: boolean;
@@ -51,6 +61,12 @@ export default function PlotFormModal({
     const [organicMatterPct, setOrganicMatterPct] = useState('');
     const [drainage, setDrainage] = useState('');
     const [nutrientsNotes, setNutrientsNotes] = useState('');
+    const [soilAnalysis, setSoilAnalysis] = useState<LabAnalysis>({});
+
+    // Water fields
+    const [waterSource, setWaterSource] = useState('');
+    const [waterNotes, setWaterNotes] = useState('');
+    const [waterAnalysis, setWaterAnalysis] = useState<LabAnalysis>({});
 
     const [isSaving, setIsSaving] = useState(false);
 
@@ -81,6 +97,12 @@ export default function PlotFormModal({
             setOrganicMatterPct(toInputValue(s.organic_matter_pct));
             setDrainage(s.drainage || '');
             setNutrientsNotes(s.nutrients_notes || '');
+            setSoilAnalysis(s.analysis || {});
+
+            const w = editingForm.water_conditions || {};
+            setWaterSource(w.water_source || '');
+            setWaterNotes(w.notes || '');
+            setWaterAnalysis(w.analysis || {});
         } else {
             setPlotId(defaultPlotId || (plots[0]?.id ?? ''));
             setTitle('');
@@ -101,6 +123,10 @@ export default function PlotFormModal({
             setOrganicMatterPct('');
             setDrainage('');
             setNutrientsNotes('');
+            setSoilAnalysis({});
+            setWaterSource('');
+            setWaterNotes('');
+            setWaterAnalysis({});
         }
     }, [editingForm, isOpen, defaultPlotId, plots]);
 
@@ -146,6 +172,13 @@ export default function PlotFormModal({
             organic_matter_pct: parseOptionalNumber(organicMatterPct),
             drainage: drainage || undefined,
             nutrients_notes: nutrientsNotes.trim() || undefined,
+            analysis: cleanLabAnalysis(soilAnalysis),
+        };
+
+        const water_conditions: WaterConditions = {
+            water_source: waterSource || undefined,
+            notes: waterNotes.trim() || undefined,
+            analysis: cleanLabAnalysis(waterAnalysis),
         };
 
         try {
@@ -156,6 +189,7 @@ export default function PlotFormModal({
                 products,
                 climate_conditions,
                 soil_conditions,
+                water_conditions,
                 notes: notes.trim() || undefined,
             });
         } finally {
@@ -587,6 +621,65 @@ export default function PlotFormModal({
                                 onChange={(e) => setNutrientsNotes(e.target.value)}
                             />
                         </div>
+
+                        <LabAnalysisFields
+                            title="Análisis de Suelo (Elementos principales y Oligoelementos)"
+                            value={soilAnalysis}
+                            onChange={setSoilAnalysis}
+                            accentColor="#84cc16"
+                        />
+                    </div>
+
+                    {/* Condiciones y Análisis del Agua */}
+                    <div
+                        style={{
+                            padding: '1.25rem',
+                            background: 'rgba(16, 185, 129, 0.05)',
+                            borderRadius: '12px',
+                            border: '1px solid rgba(16, 185, 129, 0.25)',
+                        }}
+                    >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
+                            <Droplets size={18} color="var(--primary)" />
+                            <h4 style={{ fontSize: '1.05rem', fontWeight: 600 }}>Condiciones y Análisis del Agua</h4>
+                        </div>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem' }}>
+                            <div>
+                                <label style={{ display: 'block', marginBottom: '0.35rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                                    Fuente de Agua
+                                </label>
+                                <select className="glass-input" value={waterSource} onChange={(e) => setWaterSource(e.target.value)}>
+                                    <option value="">Seleccionar...</option>
+                                    <option value="Agua de manantial">Agua de manantial</option>
+                                    <option value="Pozo">Pozo</option>
+                                    <option value="Presa / Canal">Presa / Canal</option>
+                                    <option value="Captación pluvial">Captación pluvial</option>
+                                    <option value="Solución nutritiva">Solución nutritiva</option>
+                                    <option value="Red / Municipal">Red / Municipal</option>
+                                    <option value="Otro">Otro</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', marginBottom: '0.35rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                                    Observaciones del Agua
+                                </label>
+                                <input
+                                    type="text"
+                                    className="glass-input"
+                                    placeholder="Ej. Agua tratada / filtrada, sin sedimentos..."
+                                    value={waterNotes}
+                                    onChange={(e) => setWaterNotes(e.target.value)}
+                                />
+                            </div>
+                        </div>
+
+                        <LabAnalysisFields
+                            title="Análisis de Agua (Elementos principales y Oligoelementos)"
+                            value={waterAnalysis}
+                            onChange={setWaterAnalysis}
+                            accentColor="#10b981"
+                        />
                     </div>
 
                     {/* Notas generales */}

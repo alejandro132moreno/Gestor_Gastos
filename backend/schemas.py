@@ -1,6 +1,17 @@
 from pydantic import BaseModel
 from typing import Optional, List
 
+class ExpenseInventoryItem(BaseModel):
+    item_id: str
+    item_name: Optional[str] = None
+    input_quantity: float
+    input_unit: str = "ml"
+    deducted_stock: float = 0.0
+    inventory_unit: Optional[str] = None
+    unit_cost_used: float = 0.0
+    subtotal: float = 0.0
+
+
 class ExpenseBase(BaseModel):
     amount: float
     description: str
@@ -11,6 +22,7 @@ class ExpenseBase(BaseModel):
     provider_name: Optional[str] = None
     date: str
     receipt_url: Optional[str] = None
+    inventory_items: List[ExpenseInventoryItem] = []
     entity_type: str = "EXPENSE"
 
 
@@ -98,7 +110,9 @@ class CropCycle(CropCycleBase):
 class InventoryItemBase(BaseModel):
     name: str # e.g. "Semilla Rafaello", "Fertilizante NPK"
     category: str # e.g. "Semilla", "Fertilizante"
-    unit: str # e.g. "Kg", "Litros"
+    unit: str # e.g. "Kg", "Litros", "Envase"
+    quantity_per_unit: Optional[float] = None # e.g. 500 (ml o g cuando la unidad es menor a 1 L o 1 Kg)
+    content_unit: Optional[str] = None # e.g. "ml", "g", "L", "Kg"
     current_stock: float = 0.0
     average_cost: float = 0.0
     entity_type: str = "INVENTORY_ITEM"
@@ -225,6 +239,40 @@ class ClimateConditions(BaseModel):
     notes: Optional[str] = None
 
 
+class MainElements(BaseModel):
+    nh4: Optional[str] = None
+    k: Optional[str] = None
+    na: Optional[str] = None
+    ca: Optional[str] = None
+    k_ca: Optional[str] = None
+    mg: Optional[str] = None
+    si: Optional[str] = None
+    no3: Optional[str] = None
+    cl: Optional[str] = None
+    s: Optional[str] = None
+    hco3: Optional[str] = None
+    p: Optional[str] = None
+
+
+class TraceElements(BaseModel):
+    fe: Optional[str] = None
+    mn: Optional[str] = None
+    zn: Optional[str] = None
+    b: Optional[str] = None
+    cu: Optional[str] = None
+    mo: Optional[str] = None
+    al: Optional[str] = None
+
+
+class LabAnalysis(BaseModel):
+    sample_date: Optional[str] = None
+    sample_number: Optional[str] = None
+    ec_ms_cm: Optional[str] = None
+    ph: Optional[str] = None
+    main_elements: MainElements = MainElements()
+    trace_elements: TraceElements = TraceElements()
+
+
 class SoilConditions(BaseModel):
     soil_type: Optional[str] = None
     ph: Optional[float] = None
@@ -233,6 +281,13 @@ class SoilConditions(BaseModel):
     organic_matter_pct: Optional[float] = None
     drainage: Optional[str] = None
     nutrients_notes: Optional[str] = None
+    analysis: Optional[LabAnalysis] = None
+
+
+class WaterConditions(BaseModel):
+    water_source: Optional[str] = None
+    notes: Optional[str] = None
+    analysis: Optional[LabAnalysis] = None
 
 
 class PlotFormBase(BaseModel):
@@ -242,6 +297,7 @@ class PlotFormBase(BaseModel):
     products: List[PlotFormProduct] = []
     climate_conditions: ClimateConditions = ClimateConditions()
     soil_conditions: SoilConditions = SoilConditions()
+    water_conditions: WaterConditions = WaterConditions()
     notes: Optional[str] = None
     entity_type: str = "PLOT_FORM"
 

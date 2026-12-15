@@ -161,9 +161,201 @@ def get_active_alerts() -> List[dict]:
         return []
 
 
+# --- EXPENSE INVENTORY HELPERS ---
+def _convert_units(value: float, from_unit: str, to_unit: str) -> Optional[float]:
+    f = (from_unit or "").strip().lower()
+    t = (to_unit or "").strip().lower()
+    if not f or not t or f == t:
+        return value
+
+    liter_units = ("l", "lt", "lts", "litro", "litros")
+    ml_units = ("ml", "mililitro", "mililitros")
+    gal_units = ("gal", "galon", "galón", "galones")
+    kg_units = ("kg", "kilo", "kilos", "kilogramo", "kilogramos")
+    g_units = ("g", "gr", "gramo", "gramos")
+
+    # Volume conversions (via ml)
+    def to_ml(val: float, u: str) -> Optional[float]:
+        if u in ml_units:
+            return val
+        if u in liter_units:
+            return val * 1000.0
+        if u in gal_units:
+            return val * 3785.41
+        return None
+
+    ml_val = to_ml(value, f)
+    if ml_val is not None:
+        if t in ml_units:
+            return ml_val
+        if t in liter_units:
+            return ml_val / 1000.0
+        if t in gal_units:
+            return ml_val / 3785.41
+
+    # Weight conversions (via g)
+    def to_g(val: float, u: str) -> Optional[float]:
+        if u in g_units:
+            return val
+        if u in kg_units:
+            return val * 1000.0
+        return None
+
+    g_val = to_g(value, f)
+    if g_val is not None:
+        if t in g_units:
+            return g_val
+        if t in kg_units:
+            return g_val / 1000.0
+
+    return None
+
+
+def _calculate_inventory_deduction(inv_item: dict, input_quantity: float, input_unit: str) -> tuple:
+    inv_unit = (inv_item.get("unit") or "").strip().lower()
+    in_unit = (input_unit or "").strip().lower()
+
+    if input_quantity <= 0:
+        raise ValueError(f"La cantidad para {inv_item.get('name', 'el insumo')} debe ser mayor a 0.")
+
+    qty_per_unit = inv_item.get("quantity_per_unit")
+    content_unit = (inv_item.get("content_unit") or "").strip().lower()
+
+    if not in_unit or in_unit == inv_unit:
+        deducted_stock = float(input_quantity)
+    elif qty_per_unit and float(qty_per_unit) > 0 and content_unit:
+        converted = _convert_units(float(input_quantity), in_unit, content_unit)
+        if converted is not None:
+            deducted_stock = converted / float(qty_per_unit)
+        else:
+            deducted_stock = float(input_quantity) / float(qty_per_unit)
+    else:
+        converted = _convert_units(float(input_quantity), in_unit, inv_unit)
+        if converted is not None:
+            deducted_stock = converted
+        elif in_unit in ("ml", "mililitro", "mililitros"):
+            deducted_stock = float(input_quantity) / 1000.0
+        else:
+            deducted_stock = float(input_quantity)
+
+    deducted_stock = round(deducted_stock, 6)
+    unit_cost = float(inv_item.get("average_cost", 0))
+    subtotal = round(deducted_stock * unit_cost, 4)
+    return deducted_stock, unit_cost, subtotal
+
+
+def _prepare_expense_inventory_items(raw_items: List[dict], existing_items: Optional[List[dict]] = None) -> tuple:
+    """Valida stock y prepara ítems enriquecidos + deltas de stock por item_id."""
+    old_by_item: Dict[str, float] = {}
+    for old in (existing_items or []):
+        iid = old.get("item_id")
+        if iid:
+            old_by_item[iid] = old_by_item.get(iid, 0.0) + float(old.get("deducted_stock", 0.0))
+
+    new_by_item: Dict[str, float] = {}
+    enriched_items: List[dict] = []
+    cached_docs: Dict[str, dict] = {}
+
+    for entry in (raw_items or []):
+        iid = entry.get("item_id")
+        if not iid:
+            continue
+        inv_item = cached_docs.get(iid) or inventory_items_col.find_one({"id": iid}, {"_id": 0})
+        if not inv_item:
+            raise ValueError(f"Insumo no encontrado en inventario: {entry.get('item_name') or iid}")
+        cached_docs[iid] = inv_item
+
+        input_qty = float(entry.get("input_quantity", 0))
+        input_unit = entry.get("input_unit") or inv_item.get("unit") or "ml"
+        deducted_stock, unit_cost, subtotal = _calculate_inventory_deduction(inv_item, input_qty, input_unit)
+
+        new_by_item[iid] = new_by_item.get(iid, 0.0) + deducted_stock
+        enriched_items.append({
+            "item_id": iid,
+            "item_name": inv_item.get("name"),
+            "input_quantity": input_qty,
+            "input_unit": input_unit,
+            "deducted_stock": deducted_stock,
+            "inventory_unit": inv_item.get("unit"),
+            "unit_cost_used": unit_cost,
+            "subtotal": subtotal,
+        })
+
+    # Compute net stock delta (positive = deduct more, negative = restore)
+    all_item_ids = set(old_by_item.keys()) | set(new_by_item.keys())
+    deltas: Dict[str, float] = {}
+    for iid in all_item_ids:
+        inv_item = cached_docs.get(iid) or inventory_items_col.find_one({"id": iid}, {"_id": 0})
+        if not inv_item:
+            continue
+        cached_docs[iid] = inv_item
+        delta = round(new_by_item.get(iid, 0.0) - old_by_item.get(iid, 0.0), 6)
+        current_stock = float(inv_item.get("current_stock", 0))
+        if delta > current_stock:
+            raise ValueError(
+                f"Stock insuficiente para {inv_item.get('name')} "
+                f"(disponible: {current_stock} {inv_item.get('unit', '')}, requerido adicional: {delta})."
+            )
+        deltas[iid] = delta
+
+    return enriched_items, deltas, cached_docs
+
+
+def _apply_expense_inventory_changes(
+    expense_id: str,
+    expense_desc: str,
+    expense_date: str,
+    crop_cycle: Optional[str],
+    enriched_items: List[dict],
+    deltas: Dict[str, float],
+    cached_docs: Dict[str, dict],
+) -> None:
+    for iid, delta in deltas.items():
+        if delta == 0:
+            continue
+        inv_item = cached_docs[iid]
+        new_stock = max(0.0, round(float(inv_item.get("current_stock", 0)) - delta, 6))
+        inventory_items_col.update_one({"id": iid}, {"$set": {"current_stock": new_stock}})
+
+    # Replace any existing OUT transactions associated with this expense
+    inventory_transactions_col.delete_many({"related_entity_id": expense_id, "transaction_type": "OUT"})
+    for entry in enriched_items:
+        trans_id = "tx_" + str(uuid.uuid4())
+        tx_data = {
+            "id": trans_id,
+            "item_id": entry["item_id"],
+            "transaction_type": "OUT",
+            "quantity": entry["deducted_stock"],
+            "unit_cost": entry["unit_cost_used"],
+            "total_cost": entry["subtotal"],
+            "date": expense_date or "Unknown",
+            "related_entity_id": expense_id,
+            "notes": f"Gasto: {expense_desc} ({entry['input_quantity']} {entry['input_unit']})"
+            + (f" [Ciclo {crop_cycle}]" if crop_cycle else ""),
+            "entity_type": "INVENTORY_TRANSACTION",
+        }
+        inventory_transactions_col.insert_one(dict(tx_data))
+
+
 # --- EXPENSE CRUD ---
 def create_expense(expense_data: dict) -> dict:
-    doc = _insert_entity(expenses_col, expense_data, "", "EXPENSE")
+    raw_items = expense_data.get("inventory_items") or []
+    enriched_items, deltas, cached_docs = _prepare_expense_inventory_items(raw_items)
+
+    data_to_insert = dict(expense_data)
+    data_to_insert["inventory_items"] = enriched_items
+    doc = _insert_entity(expenses_col, data_to_insert, "", "EXPENSE")
+
+    if enriched_items or deltas:
+        _apply_expense_inventory_changes(
+            doc["id"],
+            doc.get("description", ""),
+            doc.get("date", ""),
+            doc.get("crop_cycle"),
+            enriched_items,
+            deltas,
+            cached_docs,
+        )
 
     # Trigger budget update
     adjust_budget_spent(
@@ -228,36 +420,52 @@ def get_expenses(
 
 
 def update_expense(expense_id: str, updates: dict) -> Optional[dict]:
-    try:
-        existing = expenses_col.find_one({"id": expense_id}, {"_id": 0})
-        if not existing:
-            return None
-
-        old_amount = float(existing.get("amount", 0))
-        old_category = existing.get("category")
-        old_date = existing.get("date") or ""
-        old_crop_cycle = existing.get("crop_cycle")
-
-        updated_doc = _update_entity(expenses_col, expense_id, updates)
-        if not updated_doc:
-            return None
-
-        new_amount = float(updated_doc.get("amount", 0))
-        new_category = updated_doc.get("category")
-        new_date = updated_doc.get("date") or ""
-        new_crop_cycle = updated_doc.get("crop_cycle")
-
-        # Adjust budget spent
-        if old_category == new_category and old_date[:7] == new_date[:7] and old_crop_cycle == new_crop_cycle:
-            adjust_budget_spent(new_category, new_date, new_amount - old_amount, new_crop_cycle)
-        else:
-            adjust_budget_spent(old_category, old_date, -old_amount, old_crop_cycle)
-            adjust_budget_spent(new_category, new_date, new_amount, new_crop_cycle)
-
-        return updated_doc
-    except Exception as e:
-        print(f"Error updating expense: {e}")
+    existing = expenses_col.find_one({"id": expense_id}, {"_id": 0})
+    if not existing:
         return None
+
+    old_amount = float(existing.get("amount", 0))
+    old_category = existing.get("category")
+    old_date = existing.get("date") or ""
+    old_crop_cycle = existing.get("crop_cycle")
+    old_inv_items = existing.get("inventory_items") or []
+
+    clean_updates = dict(updates)
+    if "inventory_items" in clean_updates:
+        raw_items = clean_updates.get("inventory_items") or []
+        enriched_items, deltas, cached_docs = _prepare_expense_inventory_items(raw_items, old_inv_items)
+        clean_updates["inventory_items"] = enriched_items
+    else:
+        enriched_items, deltas, cached_docs = old_inv_items, {}, {}
+
+    updated_doc = _update_entity(expenses_col, expense_id, clean_updates)
+    if not updated_doc:
+        return None
+
+    if "inventory_items" in clean_updates:
+        _apply_expense_inventory_changes(
+            expense_id,
+            updated_doc.get("description", ""),
+            updated_doc.get("date", ""),
+            updated_doc.get("crop_cycle"),
+            enriched_items,
+            deltas,
+            cached_docs,
+        )
+
+    new_amount = float(updated_doc.get("amount", 0))
+    new_category = updated_doc.get("category")
+    new_date = updated_doc.get("date") or ""
+    new_crop_cycle = updated_doc.get("crop_cycle")
+
+    # Adjust budget spent
+    if old_category == new_category and old_date[:7] == new_date[:7] and old_crop_cycle == new_crop_cycle:
+        adjust_budget_spent(new_category, new_date, new_amount - old_amount, new_crop_cycle)
+    else:
+        adjust_budget_spent(old_category, old_date, -old_amount, old_crop_cycle)
+        adjust_budget_spent(new_category, new_date, new_amount, new_crop_cycle)
+
+    return updated_doc
 
 
 def delete_expense(expense_id: str) -> bool:
@@ -266,6 +474,19 @@ def delete_expense(expense_id: str) -> bool:
         if not target_item:
             print("Gasto no encontrado en MongoDB.")
             return False
+
+        # Restore inventory stock if this expense consumed inventory items
+        old_inv_items = target_item.get("inventory_items") or []
+        if old_inv_items:
+            for entry in old_inv_items:
+                iid = entry.get("item_id")
+                deducted = float(entry.get("deducted_stock", 0))
+                if iid and deducted > 0:
+                    inv_item = inventory_items_col.find_one({"id": iid}, {"_id": 0})
+                    if inv_item:
+                        restored = round(float(inv_item.get("current_stock", 0)) + deducted, 6)
+                        inventory_items_col.update_one({"id": iid}, {"$set": {"current_stock": restored}})
+            inventory_transactions_col.delete_many({"related_entity_id": expense_id, "transaction_type": "OUT"})
 
         # Trigger budget update (subtract)
         adjust_budget_spent(

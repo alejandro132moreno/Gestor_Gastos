@@ -70,7 +70,10 @@ app.add_middleware(
 
 @app.post("/gastos", response_model=Expense)
 def create_expense(expense: ExpenseCreate):
-    return database.create_expense(expense.model_dump())
+    try:
+        return database.create_expense(expense.model_dump())
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.post("/upload")
 async def upload_receipt(file: UploadFile = File(...)):
@@ -93,7 +96,10 @@ def delete_expense(expense_id: str):
 # --- EPIC 3: GASTOS (Actualizados) ---
 @app.post("/api/expenses", response_model=Expense)
 def create_api_expense(expense: ExpenseCreate, current_user: dict = Depends(get_current_user)):
-    return database.create_expense(expense.model_dump())
+    try:
+        return database.create_expense(expense.model_dump())
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.get("/api/expenses", response_model=List[Expense])
 def get_api_expenses(
@@ -129,7 +135,10 @@ def get_api_expense_by_id(expense_id: str, current_user: dict = Depends(get_curr
 
 @app.put("/api/expenses/{expense_id}", response_model=Expense)
 def update_api_expense(expense_id: str, expense: ExpenseCreate, current_user: dict = Depends(get_current_user)):
-    res = database.update_expense(expense_id, expense.model_dump())
+    try:
+        res = database.update_expense(expense_id, expense.model_dump())
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     if not res:
         raise HTTPException(status_code=404, detail="El gasto no fue encontrado.")
     return res

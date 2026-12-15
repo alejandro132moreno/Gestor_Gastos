@@ -1,3 +1,14 @@
+export interface ExpenseInventoryItem {
+    item_id: string;
+    item_name?: string;
+    input_quantity: number;
+    input_unit: string;
+    deducted_stock?: number;
+    inventory_unit?: string;
+    unit_cost_used?: number;
+    subtotal?: number;
+}
+
 export interface Expense {
     id: string;
     amount: number;
@@ -9,6 +20,7 @@ export interface Expense {
     provider_name?: string;
     date: string;
     receipt_url?: string;
+    inventory_items?: ExpenseInventoryItem[];
 }
 export type ExpenseInput = Omit<Expense, 'id'>;
 
@@ -66,6 +78,8 @@ export interface InventoryItem {
     name: string;
     category: string;
     unit: string;
+    quantity_per_unit?: number;
+    content_unit?: string;
     current_stock: number;
     average_cost: number;
     date_added?: string;
@@ -131,6 +145,40 @@ export interface ClimateConditions {
     notes?: string;
 }
 
+export interface MainElements {
+    nh4?: string;
+    k?: string;
+    na?: string;
+    ca?: string;
+    k_ca?: string;
+    mg?: string;
+    si?: string;
+    no3?: string;
+    cl?: string;
+    s?: string;
+    hco3?: string;
+    p?: string;
+}
+
+export interface TraceElements {
+    fe?: string;
+    mn?: string;
+    zn?: string;
+    b?: string;
+    cu?: string;
+    mo?: string;
+    al?: string;
+}
+
+export interface LabAnalysis {
+    sample_date?: string;
+    sample_number?: string;
+    ec_ms_cm?: string;
+    ph?: string;
+    main_elements?: MainElements;
+    trace_elements?: TraceElements;
+}
+
 export interface SoilConditions {
     soil_type?: string;
     ph?: number;
@@ -139,6 +187,13 @@ export interface SoilConditions {
     organic_matter_pct?: number;
     drainage?: string;
     nutrients_notes?: string;
+    analysis?: LabAnalysis;
+}
+
+export interface WaterConditions {
+    water_source?: string;
+    notes?: string;
+    analysis?: LabAnalysis;
 }
 
 export interface PlotForm {
@@ -149,6 +204,7 @@ export interface PlotForm {
     products: PlotFormProduct[];
     climate_conditions: ClimateConditions;
     soil_conditions: SoilConditions;
+    water_conditions?: WaterConditions;
     notes?: string;
 }
 

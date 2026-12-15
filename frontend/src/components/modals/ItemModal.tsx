@@ -13,22 +13,34 @@ export default function ItemModal({ providers, onClose, onSubmit }: ItemModalPro
     const [name, setName] = useState('');
     const [category, setCategory] = useState('');
     const [unit, setUnit] = useState('');
+    const [quantityPerUnit, setQuantityPerUnit] = useState('');
+    const [contentUnit, setContentUnit] = useState('ml');
     const [averageCost, setAverageCost] = useState('');
     const [currentStock, setCurrentStock] = useState('0');
     const [providerName, setProviderName] = useState('');
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        const parsedQtyPerUnit = parseFloat(quantityPerUnit);
         onSubmit({
             name,
             category,
             unit,
+            quantity_per_unit: !Number.isNaN(parsedQtyPerUnit) && parsedQtyPerUnit > 0 ? parsedQtyPerUnit : undefined,
+            content_unit: !Number.isNaN(parsedQtyPerUnit) && parsedQtyPerUnit > 0 ? contentUnit : undefined,
             average_cost: parseFloat(averageCost) || 0,
             current_stock: parseFloat(currentStock) || 0,
             provider_name: providerName || undefined,
             date_added: new Date().toISOString()
         });
     };
+
+    const parsedQtyPreview = parseFloat(quantityPerUnit);
+    const parsedCostPreview = parseFloat(averageCost);
+    const unitEquivalentCost =
+        !Number.isNaN(parsedQtyPreview) && parsedQtyPreview > 0 && !Number.isNaN(parsedCostPreview) && parsedCostPreview > 0
+            ? parsedCostPreview / parsedQtyPreview
+            : null;
 
     return createPortal(
         <div style={{
@@ -70,8 +82,45 @@ export default function ItemModal({ providers, onClose, onSubmit }: ItemModalPro
                         </select>
                     </div>
                     <div>
-                        <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>Unidad de Medida (Ej. Kg, Lts, Piezas)</label>
-                        <input className="glass-input" required value={unit} onChange={e => setUnit(e.target.value)} placeholder="Ej. Kg" />
+                        <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>Unidad de Medida (Ej. Kg, Lts, Envase, Piezas)</label>
+                        <input className="glass-input" required value={unit} onChange={e => setUnit(e.target.value)} placeholder="Ej. Kg, Lts o Envase" />
+                    </div>
+                    <div>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>
+                            Cantidad por Unidad (Opcional)
+                        </label>
+                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                            <input
+                                type="number"
+                                step="any"
+                                min="0"
+                                className="glass-input"
+                                style={{ flex: 2 }}
+                                value={quantityPerUnit}
+                                onChange={e => setQuantityPerUnit(e.target.value)}
+                                placeholder="Ej. 500 o 250"
+                            />
+                            <select
+                                className="glass-input"
+                                style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }}
+                                value={contentUnit}
+                                onChange={e => setContentUnit(e.target.value)}
+                            >
+                                <option value="ml">ml</option>
+                                <option value="g">g</option>
+                                <option value="L">L</option>
+                                <option value="Kg">Kg</option>
+                                <option value="Piezas">Piezas</option>
+                            </select>
+                        </div>
+                        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'block', marginTop: '0.25rem' }}>
+                            Úsalo cuando cada unidad o presentación es menor a 1 Kg o 1 Litro (ej. envase de 500 ml o bolsa de 250 g).
+                        </span>
+                        {unitEquivalentCost !== null && (
+                            <span style={{ fontSize: '0.8rem', color: 'var(--primary)', display: 'block', marginTop: '0.25rem', fontWeight: 500 }}>
+                                Costo equivalente: ${unitEquivalentCost.toFixed(4)} / {contentUnit}
+                            </span>
+                        )}
                     </div>
                     <div>
                         <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>Costo Promedio (Por Unidad)</label>

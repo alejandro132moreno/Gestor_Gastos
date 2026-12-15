@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Expense, Category, CropCycle } from '../types';
-import { Trash2, Link as LinkIcon, Sprout, Tag, Edit2, Network } from 'lucide-react';
+import { Trash2, Link as LinkIcon, Sprout, Tag, Edit2, Network, Package } from 'lucide-react';
 import * as api from '../services/api';
 
 interface ExpenseListProps {
@@ -76,7 +76,7 @@ const ExpenseList: React.FC<ExpenseListProps> = ({ expenses, categories = [], cr
                                     </a>
                                 )}
                             </div>
-                            {(expense.subcategory || expense.crop_cycle || expense.plot_id || expense.provider_name) && (
+                            {(expense.subcategory || expense.crop_cycle || expense.plot_id || expense.provider_name || (expense.inventory_items && expense.inventory_items.length > 0)) && (
                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
                                     {expense.subcategory && (
                                         <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><Tag size={12} /> {expense.subcategory}</span>
@@ -96,6 +96,19 @@ const ExpenseList: React.FC<ExpenseListProps> = ({ expenses, categories = [], cr
                                     {expense.provider_name && (
                                         <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--primary)' }}>
                                             🚚 {expense.provider_name}
+                                        </span>
+                                    )}
+                                    {expense.inventory_items && expense.inventory_items.length > 0 && (
+                                        <span
+                                            style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#38bdf8' }}
+                                            title={expense.inventory_items
+                                                .map((i) => `${i.item_name}: ${i.input_quantity} ${i.input_unit} (-${i.deducted_stock} ${i.inventory_unit})`)
+                                                .join(', ')}
+                                        >
+                                            <Package size={12} />
+                                            {expense.inventory_items
+                                                .map((i) => `${i.item_name} (${i.input_quantity} ${i.input_unit})`)
+                                                .join(', ')}
                                         </span>
                                     )}
                                 </div>
