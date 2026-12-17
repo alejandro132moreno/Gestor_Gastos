@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { InventoryItem, InventoryItemInput, Provider } from '../../types';
+import { previewAccumulatedStock } from '../../utils/unitConversion';
 
 interface ItemModalProps {
     providers: Provider[];
@@ -23,17 +24,33 @@ export default function ItemModal({ providers, existingItems = [], onClose, onSu
         (i) => i.name.trim().toLowerCase() === name.trim().toLowerCase()
     );
 
+    const parsedQtyPreview = parseFloat(quantityPerUnit);
+    const hasQtyPerUnit = !Number.isNaN(parsedQtyPreview) && parsedQtyPreview > 0;
+    const resolvedUnit = hasQtyPerUnit ? 'Unidad' : contentUnit;
+    const parsedStockPreview = parseFloat(currentStock);
+    const parsedCostPreview = parseFloat(averageCost);
+
+    const accumulationPreview = matchedExisting
+        ? previewAccumulatedStock(
+              matchedExisting,
+              Number.isNaN(parsedStockPreview) ? 0 : parsedStockPreview,
+              resolvedUnit,
+              hasQtyPerUnit ? parsedQtyPreview : undefined,
+              hasQtyPerUnit ? contentUnit : undefined
+          )
+        : null;
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        const parsedQtyPerUnit = parseFloat(quantityPerUnit);
-        const hasQtyPerUnit = !Number.isNaN(parsedQtyPerUnit) && parsedQtyPerUnit > 0;
-        const resolvedUnit = matchedExisting?.unit || (hasQtyPerUnit ? 'Unidad' : contentUnit);
+        if (accumulationPreview?.incompatibleError) {
+            return;
+        }
 
         onSubmit({
             name,
             category,
             unit: resolvedUnit,
-            quantity_per_unit: hasQtyPerUnit ? parsedQtyPerUnit : undefined,
+            quantity_per_unit: hasQtyPerUnit ? parsedQtyPreview : undefined,
             content_unit: hasQtyPerUnit ? contentUnit : undefined,
             average_cost: parseFloat(averageCost) || 0,
             current_stock: parseFloat(currentStock) || 0,
@@ -56,10 +73,8 @@ export default function ItemModal({ providers, existingItems = [], onClose, onSu
         }
     };
 
-    const parsedQtyPreview = parseFloat(quantityPerUnit);
-    const parsedCostPreview = parseFloat(averageCost);
     const unitEquivalentCost =
-        !Number.isNaN(parsedQtyPreview) && parsedQtyPreview > 0 && !Number.isNaN(parsedCostPreview) && parsedCostPreview > 0
+        hasQtyPerUnit && !Number.isNaN(parsedCostPreview) && parsedCostPreview > 0
             ? parsedCostPreview / parsedQtyPreview
             : null;
 
@@ -99,12 +114,46 @@ export default function ItemModal({ providers, existingItems = [], onClose, onSu
                                 marginTop: '0.4rem',
                                 padding: '0.5rem 0.75rem',
                                 borderRadius: '8px',
-                                background: 'rgba(16, 185, 129, 0.12)',
-                                border: '1px solid rgba(16, 185, 129, 0.3)',
+                                background: accumulationPreview?.incompatibleError ? 'rgba(239, 68, 68, 0.12)' : 'rgba(16, 185, 129, 0.12)',
+                                border: accumulationPreview?.incompatibleError ? '1px solid rgba(239, 68, 68, 0.35)' : '1px solid rgba(16, 185, 129, 0.3)',
                                 fontSize: '0.8rem',
-                                color: 'var(--primary)'
+                                color: accumulationPreview?.incompatibleError ? '#fca5a5' : 'var(--primary)'
                             }}>
-                                Producto existente (Stock actual: <strong>{matchedExisting.current_stock} {matchedExisting.unit}</strong>). Se acumulará la cantidad ingresada y se recalculará el costo promedio.
+                                {accumulationPreview?.incompatibleError ? (
+                                    <span>{accumulationPreview.incompatibleError}</span>
+                                ) : (
+                                    <>
+                                        Producto existente (Stock actual:{' '}
+                                        <strong>
+                                            {matchedExisting.current_stock} {matchedExisting.unit}
+                                        </strong>
+                                        {matchedExisting.quantity_per_unit && matchedExisting.content_unit
+                                            ? ` · ${(matchedExisting.current_stock * matchedExisting.quantity_per_unit).toLocaleString('es-MX', { maximumFractionDigits: 2 })} ${matchedExisting.content_unit}`
+                                            : ''}
+                                        ).{' '}
+                                        {accumulationPreview?.isConvertedPresentation && !Number.isNaN(parsedStockPreview) && parsedStockPreview > 0 ? (
+                                            <span>
+                                                Se convertirá a la presentación base y se sumará{' '}
+                                                <strong>
+                                                    +{accumulationPreview.equivalentAddedStock} {matchedExisting.unit}
+                                                </strong>
+                                                {accumulationPreview.equivalentAddedContent !== undefined && accumulationPreview.targetContentUnit
+                                                    ? ` (+${accumulationPreview.equivalentAddedContent} ${accumulationPreview.targetContentUnit})`
+                                                    : ''}
+                                                . Nuevo stock:{' '}
+                                                <strong>
+                                                    {accumulationPreview.newTotalStock} {matchedExisting.unit}
+                                                </strong>
+                                                {accumulationPreview.newTotalContent !== undefined && accumulationPreview.targetContentUnit
+                                                    ? ` (${accumulationPreview.newTotalContent} ${accumulationPreview.targetContentUnit})`
+                                                    : ''}
+                                                .
+                                            </span>
+                                        ) : (
+                                            <span>Se acumulará la cantidad ingresada y se recalculará el costo promedio.</span>
+                                        )}
+                                    </>
+                                )}
                             </div>
                         )}
                     </div>
@@ -169,7 +218,9 @@ export default function ItemModal({ providers, existingItems = [], onClose, onSu
                         <input type="number" step="0.01" className="glass-input" required value={averageCost} onChange={e => setAverageCost(e.target.value)} placeholder="0.00" />
                     </div>
                     <div>
-                        <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>Stock Inicial (Opcional)</label>
+                        <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>
+                            {matchedExisting ? 'Cantidad a agregar' : 'Stock Inicial (Opcional)'}
+                        </label>
                         <input type="number" step="0.01" className="glass-input" required value={currentStock} onChange={e => setCurrentStock(e.target.value)} placeholder="0.00" />
                         <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Puedes iniciar con alguna cantidad para poder probar el consumo.</span>
                     </div>
@@ -178,7 +229,7 @@ export default function ItemModal({ providers, existingItems = [], onClose, onSu
                         <button type="button" onClick={onClose} style={{ flex: 1, padding: '0.75rem', background: 'transparent', border: '1px solid var(--card-border)', color: 'white', borderRadius: '8px', cursor: 'pointer' }}>
                             Cancelar
                         </button>
-                        <button type="submit" className="btn" style={{ flex: 1 }}>
+                        <button type="submit" className="btn" style={{ flex: 1 }} disabled={Boolean(accumulationPreview?.incompatibleError)}>
                             {matchedExisting ? 'Acumular Stock' : 'Guardar Insumo'}
                         </button>
                     </div>

@@ -5,6 +5,14 @@ import * as z from 'zod';
 import { Package, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import type { Expense, ExpenseInput, Category, InventoryItem, ExpenseInventoryItem } from '../types';
 import * as api from '../services/api';
+import {
+    LIQUID_LITER_UNITS,
+    LIQUID_ML_UNITS,
+    GALLON_UNITS,
+    KG_UNITS,
+    G_UNITS,
+    convertUnits,
+} from '../utils/unitConversion';
 
 const expenseSchema = z.object({
     description: z.string().min(3, 'La descripción debe tener al menos 3 caracteres'),
@@ -33,40 +41,6 @@ interface ExpenseFormProps {
     onCancel?: () => void;
     initialData?: Expense | null;
 }
-
-const LIQUID_LITER_UNITS = ['l', 'lt', 'lts', 'litro', 'litros'];
-const LIQUID_ML_UNITS = ['ml', 'mililitro', 'mililitros'];
-const GALLON_UNITS = ['gal', 'galon', 'galón', 'galones'];
-const KG_UNITS = ['kg', 'kilo', 'kilos', 'kilogramo', 'kilogramos'];
-const G_UNITS = ['g', 'gr', 'gramo', 'gramos'];
-
-const convertUnits = (value: number, fromUnit: string, toUnit: string): number | null => {
-    const f = (fromUnit || '').trim().toLowerCase();
-    const t = (toUnit || '').trim().toLowerCase();
-    if (!f || !t || f === t) return value;
-
-    let mlVal: number | null = null;
-    if (LIQUID_ML_UNITS.includes(f)) mlVal = value;
-    else if (LIQUID_LITER_UNITS.includes(f)) mlVal = value * 1000;
-    else if (GALLON_UNITS.includes(f)) mlVal = value * 3785.41;
-
-    if (mlVal !== null) {
-        if (LIQUID_ML_UNITS.includes(t)) return mlVal;
-        if (LIQUID_LITER_UNITS.includes(t)) return mlVal / 1000;
-        if (GALLON_UNITS.includes(t)) return mlVal / 3785.41;
-    }
-
-    let gVal: number | null = null;
-    if (G_UNITS.includes(f)) gVal = value;
-    else if (KG_UNITS.includes(f)) gVal = value * 1000;
-
-    if (gVal !== null) {
-        if (G_UNITS.includes(t)) return gVal;
-        if (KG_UNITS.includes(t)) return gVal / 1000;
-    }
-
-    return null;
-};
 
 const getDefaultInputUnit = (item: InventoryItem): string => {
     if (item.quantity_per_unit && item.quantity_per_unit > 0 && item.content_unit) {

@@ -277,7 +277,10 @@ def delete_plot_form(form_id: str, current_user: dict = Depends(get_current_user
 # --- EPIC 9: INVENTORY ---
 @app.post("/api/inventory", response_model=InventoryItem)
 def create_inventory_item(item: InventoryItemCreate):
-    return database.create_inventory_item(item.model_dump())
+    try:
+        return database.create_inventory_item(item.model_dump())
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.get("/api/inventory", response_model=List[InventoryItem])
 def get_inventory_items():

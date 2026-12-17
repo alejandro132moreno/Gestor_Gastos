@@ -178,6 +178,10 @@ def _convert_units(value: float, from_unit: str, to_unit: str) -> Optional[float
     gal_units = ("gal", "galon", "galón", "galones")
     kg_units = ("kg", "kilo", "kilos", "kilogramo", "kilogramos")
     g_units = ("g", "gr", "gramo", "gramos")
+    piece_units = ("pieza", "piezas", "pz", "pza", "pzas")
+
+    if f in piece_units and t in piece_units:
+        return value
 
     # Volume conversions (via ml)
     def to_ml(val: float, u: str) -> Optional[float]:
@@ -660,6 +664,64 @@ def get_dashboard_summary() -> dict:
 
 
 # --- CRUD INVENTORY ---
+def _resolve_accumulated_stock(existing: dict, item_data: dict) -> tuple:
+    """Convierte el stock y costo entrante a la escala/unidad del insumo existente."""
+    raw_added_stock = float(item_data.get("current_stock", 0) or 0)
+    raw_added_cost = float(item_data.get("average_cost", 0) or 0)
+    if raw_added_stock <= 0:
+        return 0.0, raw_added_cost, 0.0, ""
+
+    old_unit = (existing.get("unit") or "").strip()
+    old_qty_per_unit = float(existing.get("quantity_per_unit") or 0)
+    old_content_unit = (existing.get("content_unit") or "").strip()
+
+    new_unit = (item_data.get("unit") or "").strip()
+    new_qty_per_unit = float(item_data.get("quantity_per_unit") or 0)
+    new_content_unit = (item_data.get("content_unit") or "").strip()
+
+    has_old_pack = old_qty_per_unit > 0 and bool(old_content_unit)
+    has_new_pack = new_qty_per_unit > 0 and bool(new_content_unit)
+
+    note_detail = ""
+    if has_old_pack and not has_new_pack and (not new_unit or new_unit.lower() == old_unit.lower()):
+        equivalent_added_stock = round(raw_added_stock, 6)
+    elif not has_old_pack and not has_new_pack and (not new_unit or not old_unit or new_unit.lower() == old_unit.lower()):
+        equivalent_added_stock = round(raw_added_stock, 6)
+    else:
+        incoming_amount = raw_added_stock * new_qty_per_unit if has_new_pack else raw_added_stock
+        incoming_unit = new_content_unit if has_new_pack else new_unit
+        target_unit = old_content_unit if has_old_pack else old_unit
+        divisor = old_qty_per_unit if has_old_pack else 1.0
+
+        converted = _convert_units(incoming_amount, incoming_unit, target_unit)
+        if converted is None:
+            raise ValueError(
+                f"Unidad incompatible para '{existing.get('name')}': "
+                f"el insumo existente usa {target_unit} y se intentó agregar {incoming_unit}."
+            )
+        equivalent_added_stock = round(converted / divisor, 6)
+
+        if has_new_pack and (
+            not has_old_pack
+            or abs(new_qty_per_unit - old_qty_per_unit) > 1e-9
+            or new_content_unit.lower() != old_content_unit.lower()
+        ):
+            note_detail = (
+                f" ({raw_added_stock:g} × {new_qty_per_unit:g} {new_content_unit} "
+                f"= {equivalent_added_stock:g} {old_unit})"
+            )
+        elif not has_new_pack and incoming_unit.lower() != old_unit.lower():
+            note_detail = f" ({raw_added_stock:g} {incoming_unit} = {equivalent_added_stock:g} {old_unit})"
+
+    total_added_value = round(raw_added_stock * raw_added_cost, 4) if raw_added_cost > 0 else 0.0
+    equivalent_added_cost = (
+        round(total_added_value / equivalent_added_stock, 4)
+        if raw_added_cost > 0 and equivalent_added_stock > 0
+        else 0.0
+    )
+    return equivalent_added_stock, equivalent_added_cost, total_added_value, note_detail
+
+
 def create_inventory_item(item_data: dict) -> dict:
     raw_name = (item_data.get("name") or "").strip()
     if raw_name:
@@ -671,15 +733,18 @@ def create_inventory_item(item_data: dict) -> dict:
         if existing:
             old_stock = float(existing.get("current_stock", 0))
             old_cost = float(existing.get("average_cost", 0))
-            added_stock = float(item_data.get("current_stock", 0))
-            added_cost = float(item_data.get("average_cost", 0))
+            equivalent_added_stock, equivalent_added_cost, total_added_value, note_detail = (
+                _resolve_accumulated_stock(existing, item_data)
+            )
 
-            new_stock = round(old_stock + added_stock, 6)
-            if new_stock > 0 and added_stock > 0:
-                effective_added_cost = added_cost if added_cost > 0 else old_cost
-                new_avg_cost = round(((old_stock * old_cost) + (added_stock * effective_added_cost)) / new_stock, 4)
-            elif added_cost > 0:
-                new_avg_cost = added_cost
+            new_stock = round(old_stock + equivalent_added_stock, 6)
+            if new_stock > 0 and equivalent_added_stock > 0:
+                effective_added_value = (
+                    total_added_value if total_added_value > 0 else (equivalent_added_stock * old_cost)
+                )
+                new_avg_cost = round(((old_stock * old_cost) + effective_added_value) / new_stock, 4)
+            elif equivalent_added_cost > 0:
+                new_avg_cost = equivalent_added_cost
             else:
                 new_avg_cost = old_cost
 
@@ -689,25 +754,27 @@ def create_inventory_item(item_data: dict) -> dict:
             }
             if item_data.get("provider_name"):
                 updates["provider_name"] = item_data["provider_name"]
-            if item_data.get("quantity_per_unit"):
-                updates["quantity_per_unit"] = item_data["quantity_per_unit"]
-            if item_data.get("content_unit"):
-                updates["content_unit"] = item_data["content_unit"]
 
             updated_item = _update_entity(inventory_items_col, existing["id"], updates)
 
-            if added_stock > 0:
+            if equivalent_added_stock > 0:
+                effective_unit_cost = equivalent_added_cost if equivalent_added_cost > 0 else old_cost
+                effective_total_cost = (
+                    total_added_value
+                    if total_added_value > 0
+                    else round(equivalent_added_stock * effective_unit_cost, 4)
+                )
                 trans_id = "tx_" + str(uuid.uuid4())
                 tx_data = {
                     "id": trans_id,
                     "item_id": existing["id"],
                     "transaction_type": "IN",
-                    "quantity": added_stock,
-                    "unit_cost": added_cost if added_cost > 0 else old_cost,
-                    "total_cost": round(added_stock * (added_cost if added_cost > 0 else old_cost), 4),
+                    "quantity": equivalent_added_stock,
+                    "unit_cost": effective_unit_cost,
+                    "total_cost": effective_total_cost,
                     "date": (item_data.get("date_added") or datetime.utcnow().isoformat()).split("T")[0],
                     "related_entity_id": None,
-                    "notes": f"Acumulación de stock por nombre ({raw_name})",
+                    "notes": f"Acumulación de stock por nombre ({raw_name}){note_detail}",
                     "entity_type": "INVENTORY_TRANSACTION",
                 }
                 inventory_transactions_col.insert_one(dict(tx_data))

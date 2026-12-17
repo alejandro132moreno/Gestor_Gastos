@@ -314,7 +314,8 @@ export const createInventoryItem = async (item: InventoryItemInput): Promise<Inv
         const { data } = await apiClient.post('/api/inventory', item);
         return data;
     } catch (e) {
-        console.error(e); return null;
+        console.error(e);
+        throw e;
     }
 };
 

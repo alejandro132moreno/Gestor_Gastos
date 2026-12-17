@@ -39,8 +39,10 @@ export default function InventoryPage() {
             await createInventoryItem(itemInput);
             await loadData();
             setIsItemModalOpen(false);
-        } catch (error) {
+        } catch (error: any) {
             console.error(error);
+            const detail = error?.response?.data?.detail;
+            alert(detail || "Error al guardar el insumo.");
         }
     };
 
