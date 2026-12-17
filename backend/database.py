@@ -15,6 +15,7 @@ client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
 db = client[MONGO_DB_NAME]
 
 expenses_col = db["expenses"]
+expense_notes_col = db["expense_notes"]
 categories_col = db["categories"]
 budgets_col = db["budgets"]
 alerts_col = db["alerts"]
@@ -35,6 +36,10 @@ def ensure_indexes() -> None:
     expenses_col.create_index("category")
     expenses_col.create_index("crop_cycle")
     expenses_col.create_index("plot_id")
+
+    expense_notes_col.create_index("id", unique=True)
+    expense_notes_col.create_index([("date", DESCENDING)])
+    expense_notes_col.create_index("status")
 
     categories_col.create_index("id", unique=True)
     budgets_col.create_index("id", unique=True)
@@ -622,39 +627,117 @@ def delete_crop_cycle(cycle_id: str) -> bool:
         return False
 
 
-# --- DASHBOARD METRICS ---
+# --- DASHBOARD METRICS (Basado exclusivamente en Notas de Gastos / Facturas) ---
 def get_dashboard_summary() -> dict:
-    expenses = _list_entities(expenses_col, sort=[("date", DESCENDING)])
+    notes = _list_entities(expense_notes_col, sort=[("date", DESCENDING)])
 
     total_spent = 0.0
     spending_by_category: Dict[str, float] = {}
     monthly_trend: Dict[str, float] = {}
 
-    for e in expenses:
-        amount = float(e.get("amount", 0))
+    for n in notes:
+        amount = float(n.get("estimated_amount") or 0)
         total_spent += amount
 
-        cat = e.get("category", "Unknown")
-        spending_by_category[cat] = spending_by_category.get(cat, 0.0) + amount
+        if amount > 0:
+            cat = n.get("category") or "Sin categoría"
+            spending_by_category[cat] = spending_by_category.get(cat, 0.0) + amount
 
-        date_str = e.get("date", "")
-        if len(date_str) >= 7:
-            month_key = date_str[:7]
-            monthly_trend[month_key] = monthly_trend.get(month_key, 0.0) + amount
+            date_str = n.get("date", "")
+            if len(date_str) >= 7:
+                month_key = date_str[:7]
+                monthly_trend[month_key] = monthly_trend.get(month_key, 0.0) + amount
 
-    recent_expenses = expenses[:10]
+    recent_notes = notes[:10]
 
     return {
         "total_spent": total_spent,
+        "total_notes": len(notes),
         "spending_by_category": spending_by_category,
         "monthly_trend": monthly_trend,
-        "recent_expenses": recent_expenses,
+        "recent_notes": recent_notes,
     }
 
 
 # --- CRUD INVENTORY ---
 def create_inventory_item(item_data: dict) -> dict:
-    return _insert_entity(inventory_items_col, item_data, "inv_", "INVENTORY_ITEM")
+    raw_name = (item_data.get("name") or "").strip()
+    if raw_name:
+        import re
+        existing = inventory_items_col.find_one(
+            {"name": {"$regex": f"^{re.escape(raw_name)}$", "$options": "i"}},
+            {"_id": 0},
+        )
+        if existing:
+            old_stock = float(existing.get("current_stock", 0))
+            old_cost = float(existing.get("average_cost", 0))
+            added_stock = float(item_data.get("current_stock", 0))
+            added_cost = float(item_data.get("average_cost", 0))
+
+            new_stock = round(old_stock + added_stock, 6)
+            if new_stock > 0 and added_stock > 0:
+                effective_added_cost = added_cost if added_cost > 0 else old_cost
+                new_avg_cost = round(((old_stock * old_cost) + (added_stock * effective_added_cost)) / new_stock, 4)
+            elif added_cost > 0:
+                new_avg_cost = added_cost
+            else:
+                new_avg_cost = old_cost
+
+            updates: Dict[str, Any] = {
+                "current_stock": new_stock,
+                "average_cost": new_avg_cost,
+            }
+            if item_data.get("provider_name"):
+                updates["provider_name"] = item_data["provider_name"]
+            if item_data.get("quantity_per_unit"):
+                updates["quantity_per_unit"] = item_data["quantity_per_unit"]
+            if item_data.get("content_unit"):
+                updates["content_unit"] = item_data["content_unit"]
+
+            updated_item = _update_entity(inventory_items_col, existing["id"], updates)
+
+            if added_stock > 0:
+                trans_id = "tx_" + str(uuid.uuid4())
+                tx_data = {
+                    "id": trans_id,
+                    "item_id": existing["id"],
+                    "transaction_type": "IN",
+                    "quantity": added_stock,
+                    "unit_cost": added_cost if added_cost > 0 else old_cost,
+                    "total_cost": round(added_stock * (added_cost if added_cost > 0 else old_cost), 4),
+                    "date": (item_data.get("date_added") or datetime.utcnow().isoformat()).split("T")[0],
+                    "related_entity_id": None,
+                    "notes": f"Acumulación de stock por nombre ({raw_name})",
+                    "entity_type": "INVENTORY_TRANSACTION",
+                }
+                inventory_transactions_col.insert_one(dict(tx_data))
+
+            return updated_item
+
+    clean_data = dict(item_data)
+    if raw_name:
+        clean_data["name"] = raw_name
+    doc = _insert_entity(inventory_items_col, clean_data, "inv_", "INVENTORY_ITEM")
+
+    initial_stock = float(doc.get("current_stock", 0))
+    if initial_stock > 0:
+        unit_cost = float(doc.get("average_cost", 0))
+        trans_id = "tx_" + str(uuid.uuid4())
+        tx_data = {
+            "id": trans_id,
+            "item_id": doc["id"],
+            "transaction_type": "IN",
+            "quantity": initial_stock,
+            "unit_cost": unit_cost,
+            "total_cost": round(initial_stock * unit_cost, 4),
+            "date": (doc.get("date_added") or datetime.utcnow().isoformat()).split("T")[0],
+            "related_entity_id": None,
+            "notes": "Stock inicial registrado",
+            "entity_type": "INVENTORY_TRANSACTION",
+        }
+        inventory_transactions_col.insert_one(dict(tx_data))
+
+    return doc
 
 
 def get_inventory_items() -> List[dict]:
@@ -745,6 +828,32 @@ def delete_provider(provider_id: str) -> bool:
         return _delete_entity(providers_col, provider_id)
     except Exception as e:
         print(f"Error al eliminar proveedor: {e}")
+        return False
+
+
+# --- CRUD EXPENSE NOTES (Apartado separado de Gastos) ---
+def create_expense_note(note_data: dict) -> dict:
+    return _insert_entity(expense_notes_col, note_data, "note_", "EXPENSE_NOTE")
+
+
+def get_expense_notes(status: str = None, plot_id: str = None) -> List[dict]:
+    query: Dict[str, Any] = {}
+    if status:
+        query["status"] = status
+    if plot_id:
+        query["plot_id"] = plot_id
+    return _list_entities(expense_notes_col, query, sort=[("date", DESCENDING)])
+
+
+def update_expense_note(note_id: str, updates: dict) -> Optional[dict]:
+    return _update_entity(expense_notes_col, note_id, updates)
+
+
+def delete_expense_note(note_id: str) -> bool:
+    try:
+        return _delete_entity(expense_notes_col, note_id)
+    except Exception as e:
+        print(f"Error al eliminar nota de gasto: {e}")
         return False
 
 

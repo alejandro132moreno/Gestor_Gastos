@@ -1,38 +1,59 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import type { InventoryItemInput, Provider } from '../../types';
+import type { InventoryItem, InventoryItemInput, Provider } from '../../types';
 
 interface ItemModalProps {
     providers: Provider[];
+    existingItems?: InventoryItem[];
     onClose: () => void;
     onSubmit: (item: InventoryItemInput) => void;
 }
 
-export default function ItemModal({ providers, onClose, onSubmit }: ItemModalProps) {
+export default function ItemModal({ providers, existingItems = [], onClose, onSubmit }: ItemModalProps) {
     const [name, setName] = useState('');
     const [category, setCategory] = useState('');
-    const [unit, setUnit] = useState('');
     const [quantityPerUnit, setQuantityPerUnit] = useState('');
     const [contentUnit, setContentUnit] = useState('ml');
     const [averageCost, setAverageCost] = useState('');
     const [currentStock, setCurrentStock] = useState('0');
     const [providerName, setProviderName] = useState('');
 
+    const matchedExisting = existingItems.find(
+        (i) => i.name.trim().toLowerCase() === name.trim().toLowerCase()
+    );
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         const parsedQtyPerUnit = parseFloat(quantityPerUnit);
+        const hasQtyPerUnit = !Number.isNaN(parsedQtyPerUnit) && parsedQtyPerUnit > 0;
+        const resolvedUnit = matchedExisting?.unit || (hasQtyPerUnit ? 'Unidad' : contentUnit);
+
         onSubmit({
             name,
             category,
-            unit,
-            quantity_per_unit: !Number.isNaN(parsedQtyPerUnit) && parsedQtyPerUnit > 0 ? parsedQtyPerUnit : undefined,
-            content_unit: !Number.isNaN(parsedQtyPerUnit) && parsedQtyPerUnit > 0 ? contentUnit : undefined,
+            unit: resolvedUnit,
+            quantity_per_unit: hasQtyPerUnit ? parsedQtyPerUnit : undefined,
+            content_unit: hasQtyPerUnit ? contentUnit : undefined,
             average_cost: parseFloat(averageCost) || 0,
             current_stock: parseFloat(currentStock) || 0,
             provider_name: providerName || undefined,
             date_added: new Date().toISOString()
         });
+    };
+
+    const handleNameChange = (nextName: string) => {
+        setName(nextName);
+        const match = existingItems.find(
+            (i) => i.name.trim().toLowerCase() === nextName.trim().toLowerCase()
+        );
+        if (match) {
+            if (!category) setCategory(match.category);
+            if (!quantityPerUnit && match.quantity_per_unit) setQuantityPerUnit(String(match.quantity_per_unit));
+            if (match.content_unit) setContentUnit(match.content_unit);
+            else if (match.unit && ['ml', 'g', 'L', 'Kg', 'Piezas'].includes(match.unit)) setContentUnit(match.unit);
+            if (!providerName && match.provider_name) setProviderName(match.provider_name);
+        }
     };
 
     const parsedQtyPreview = parseFloat(quantityPerUnit);
@@ -60,7 +81,32 @@ export default function ItemModal({ providers, onClose, onSubmit }: ItemModalPro
                 <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                     <div>
                         <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>Nombre del producto</label>
-                        <input className="glass-input" required value={name} onChange={e => setName(e.target.value)} placeholder="Ej. Semilla Rafaello" />
+                        <input
+                            className="glass-input"
+                            list="existing-inventory-names"
+                            required
+                            value={name}
+                            onChange={e => handleNameChange(e.target.value)}
+                            placeholder="Ej. Semilla Rafaello"
+                        />
+                        <datalist id="existing-inventory-names">
+                            {existingItems.map(item => (
+                                <option key={item.id} value={item.name} />
+                            ))}
+                        </datalist>
+                        {matchedExisting && (
+                            <div style={{
+                                marginTop: '0.4rem',
+                                padding: '0.5rem 0.75rem',
+                                borderRadius: '8px',
+                                background: 'rgba(16, 185, 129, 0.12)',
+                                border: '1px solid rgba(16, 185, 129, 0.3)',
+                                fontSize: '0.8rem',
+                                color: 'var(--primary)'
+                            }}>
+                                Producto existente (Stock actual: <strong>{matchedExisting.current_stock} {matchedExisting.unit}</strong>). Se acumulará la cantidad ingresada y se recalculará el costo promedio.
+                            </div>
+                        )}
                     </div>
                     <div>
                         <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>Categoría</label>
@@ -80,10 +126,6 @@ export default function ItemModal({ providers, onClose, onSubmit }: ItemModalPro
                                 <option key={prov.id} value={prov.name}>{prov.name}</option>
                             ))}
                         </select>
-                    </div>
-                    <div>
-                        <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>Unidad de Medida (Ej. Kg, Lts, Envase, Piezas)</label>
-                        <input className="glass-input" required value={unit} onChange={e => setUnit(e.target.value)} placeholder="Ej. Kg, Lts o Envase" />
                     </div>
                     <div>
                         <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>
@@ -136,7 +178,9 @@ export default function ItemModal({ providers, onClose, onSubmit }: ItemModalPro
                         <button type="button" onClick={onClose} style={{ flex: 1, padding: '0.75rem', background: 'transparent', border: '1px solid var(--card-border)', color: 'white', borderRadius: '8px', cursor: 'pointer' }}>
                             Cancelar
                         </button>
-                        <button type="submit" className="btn" style={{ flex: 1 }}>Guardar Insumo</button>
+                        <button type="submit" className="btn" style={{ flex: 1 }}>
+                            {matchedExisting ? 'Acumular Stock' : 'Guardar Insumo'}
+                        </button>
                     </div>
                 </form>
             </div>

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { Expense, ExpenseInput, Category, CategoryInput, Budget, BudgetInput, InventoryItem, InventoryItemInput, Provider, ProviderInput, PlotForm, PlotFormInput } from '../types';
+import type { Expense, ExpenseInput, Category, CategoryInput, Budget, BudgetInput, InventoryItem, InventoryItemInput, Provider, ProviderInput, PlotForm, PlotFormInput, ExpenseNote, ExpenseNoteInput } from '../types';
 import { useAuthStore } from '../store/useAuthStore';
 
 const API_URL = 'http://localhost:8000';
@@ -406,6 +406,46 @@ export const updatePlotForm = async (id: string, form: PlotFormInput): Promise<P
 export const deletePlotForm = async (id: string): Promise<boolean> => {
     try {
         await apiClient.delete(`/api/plot-forms/${id}`);
+        return true;
+    } catch (e) {
+        console.error(e); return false;
+    }
+};
+
+// --- EXPENSE NOTES ---
+export const fetchExpenseNotes = async (status?: string, plotId?: string): Promise<ExpenseNote[]> => {
+    try {
+        const params: any = {};
+        if (status) params.status = status;
+        if (plotId) params.plot_id = plotId;
+        const { data } = await apiClient.get('/api/expense-notes', { params });
+        return data;
+    } catch (e) {
+        console.error(e); return [];
+    }
+};
+
+export const createExpenseNote = async (note: ExpenseNoteInput): Promise<ExpenseNote | null> => {
+    try {
+        const { data } = await apiClient.post('/api/expense-notes', note);
+        return data;
+    } catch (e) {
+        console.error(e); return null;
+    }
+};
+
+export const updateExpenseNote = async (id: string, note: ExpenseNoteInput): Promise<ExpenseNote | null> => {
+    try {
+        const { data } = await apiClient.put(`/api/expense-notes/${id}`, note);
+        return data;
+    } catch (e) {
+        console.error(e); return null;
+    }
+};
+
+export const deleteExpenseNote = async (id: string): Promise<boolean> => {
+    try {
+        await apiClient.delete(`/api/expense-notes/${id}`);
         return true;
     } catch (e) {
         console.error(e); return false;

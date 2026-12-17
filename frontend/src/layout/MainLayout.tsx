@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Receipt, ScrollText, Building2, Wallet, Network, RefreshCcw, Package, LogOut, Truck, ClipboardList } from 'lucide-react';
+import { LayoutDashboard, Receipt, ScrollText, Building2, Wallet, Network, RefreshCcw, Package, LogOut, Truck, ClipboardList, StickyNote } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import * as api from '../services/api';
 import '../index.css';
@@ -19,12 +19,12 @@ export default function MainLayout() {
     return (
         <div className="app-container" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', padding: 0 }}>
             {/* Header / Nav */}
-            <header className="glass-panel" style={{ 
-                margin: '1rem', 
-                padding: '1rem', 
-                display: 'flex', 
+            <header className="glass-panel" style={{
+                margin: '1rem',
+                padding: '1rem',
+                display: 'flex',
                 flexWrap: 'wrap',
-                justifyContent: 'space-between', 
+                justifyContent: 'space-between',
                 alignItems: 'center',
                 position: 'sticky',
                 top: '1rem',
@@ -44,9 +44,9 @@ export default function MainLayout() {
                         Gestor Agrícola
                     </h1>
                 </div>
-                
-                <nav style={{ 
-                    display: 'flex', gap: '0.5rem', overflowX: 'auto', 
+
+                <nav style={{
+                    display: 'flex', gap: '0.5rem', overflowX: 'auto',
                     paddingBottom: '0.25rem', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch',
                     flex: '1 1 auto', justifyContent: 'flex-start'
                 }}>
@@ -55,6 +55,7 @@ export default function MainLayout() {
                         <NavLink to="/categories" current={location.pathname} icon={<ScrollText size={18} />} text="Categorías" />
                     )}
                     <NavLink to="/expenses" current={location.pathname} icon={<Receipt size={18} />} text="Gastos" />
+                    <NavLink to="/expense-notes" current={location.pathname} icon={<StickyNote size={18} />} text="Notas Gastos" />
                     {(user?.role === 'Admin' || user?.role === 'Gerente') && (
                         <NavLink to="/budgets" current={location.pathname} icon={<Wallet size={18} />} text="Presupuestos" />
                     )}
@@ -89,7 +90,7 @@ export default function MainLayout() {
 
 function NavLink({ to, current, icon, text }: { to: string, current: string, icon: React.ReactNode, text: string }) {
     const isActive = current === to || (to !== '/' && current.startsWith(to));
-    
+
     return (
         <Link to={to} style={{
             display: 'flex', alignItems: 'center', gap: '0.5rem',

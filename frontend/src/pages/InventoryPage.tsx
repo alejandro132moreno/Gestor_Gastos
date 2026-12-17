@@ -197,7 +197,7 @@ export default function InventoryPage() {
             <div style={{ marginTop: '3rem', marginBottom: '2rem' }}>
                 <h3 style={{ fontSize: '1.5rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <PackageMinus size={24} color="var(--primary)" />
-                    Historial de Consumos / Reducciones
+                    Historial de Movimientos (Entradas y Salidas)
                 </h3>
                 <div className="glass-panel" style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
@@ -233,7 +233,9 @@ export default function InventoryPage() {
                                         <tr key={tx.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                                             <td style={{ padding: '1rem' }}>{tx.date}</td>
                                             <td style={{ padding: '1rem', fontWeight: 500 }}>{itemName}</td>
-                                            <td style={{ padding: '1rem', color: 'var(--danger)' }}>-{tx.quantity} {itemUnit}</td>
+                                            <td style={{ padding: '1rem', color: tx.transaction_type === 'IN' ? 'var(--primary)' : 'var(--danger)', fontWeight: 600 }}>
+                                                {tx.transaction_type === 'IN' ? '+' : '-'}{tx.quantity} {itemUnit}
+                                            </td>
                                             <td style={{ padding: '1rem' }}>${tx.total_cost.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                                             <td style={{ padding: '1rem' }}>
                                                 {destinationStr ? (
@@ -253,6 +255,7 @@ export default function InventoryPage() {
             {isItemModalOpen && (
                 <ItemModal
                     providers={providers}
+                    existingItems={items}
                     onClose={() => setIsItemModalOpen(false)}
                     onSubmit={handleCreateItem}
                 />

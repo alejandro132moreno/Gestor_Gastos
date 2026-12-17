@@ -68,9 +68,10 @@ export type CropCycleInput = Omit<CropCycle, 'id' | 'total_expenses'>;
 
 export interface DashboardSummary {
     total_spent: number;
+    total_notes?: number;
     spending_by_category: Record<string, number>;
     monthly_trend: Record<string, number>;
-    recent_expenses: Expense[];
+    recent_notes: ExpenseNote[];
 }
 
 export interface InventoryItem {
@@ -209,3 +210,18 @@ export interface PlotForm {
 }
 
 export type PlotFormInput = Omit<PlotForm, 'id'>;
+
+export interface ExpenseNote {
+    id: string;
+    title: string;
+    content: string;
+    date: string;
+    estimated_amount?: number;
+    invoice_number?: string;
+    receipt_url?: string;
+    category?: string;
+    plot_id?: string;
+    status: 'PENDIENTE' | 'REVISADA' | 'ARCHIVADA' | string;
+}
+
+export type ExpenseNoteInput = Omit<ExpenseNote, 'id'>;

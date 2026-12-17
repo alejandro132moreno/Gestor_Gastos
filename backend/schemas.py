@@ -311,3 +311,27 @@ class PlotForm(PlotFormBase):
 
     class Config:
         from_attributes = True
+
+
+class ExpenseNoteBase(BaseModel):
+    title: str
+    content: str
+    date: str
+    estimated_amount: Optional[float] = None
+    invoice_number: Optional[str] = None
+    receipt_url: Optional[str] = None
+    category: Optional[str] = None
+    plot_id: Optional[str] = None
+    status: str = "PENDIENTE" # PENDIENTE, REVISADA, ARCHIVADA
+    entity_type: str = "EXPENSE_NOTE"
+
+
+class ExpenseNoteCreate(ExpenseNoteBase):
+    pass
+
+
+class ExpenseNote(ExpenseNoteBase):
+    id: str
+
+    class Config:
+        from_attributes = True

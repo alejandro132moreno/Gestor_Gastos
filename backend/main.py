@@ -327,6 +327,33 @@ def delete_provider(provider_id: str):
          raise HTTPException(status_code=404, detail="Proveedor no encontrado.")
     return {"message": "Success"}
 
+# --- EXPENSE NOTES (Apartado independiente de Gastos) ---
+@app.post("/api/expense-notes", response_model=schemas.ExpenseNote)
+def create_expense_note(note: schemas.ExpenseNoteCreate, current_user: dict = Depends(get_current_user)):
+    return database.create_expense_note(note.model_dump())
+
+@app.get("/api/expense-notes", response_model=List[schemas.ExpenseNote])
+def get_expense_notes(
+    status: Optional[str] = Query(None),
+    plot_id: Optional[str] = Query(None),
+    current_user: dict = Depends(get_current_user),
+):
+    return database.get_expense_notes(status=status, plot_id=plot_id)
+
+@app.put("/api/expense-notes/{note_id}", response_model=schemas.ExpenseNote)
+def update_expense_note(note_id: str, note: schemas.ExpenseNoteCreate, current_user: dict = Depends(get_current_user)):
+    res = database.update_expense_note(note_id, note.model_dump())
+    if not res:
+        raise HTTPException(status_code=404, detail="Nota de gasto no encontrada.")
+    return res
+
+@app.delete("/api/expense-notes/{note_id}")
+def delete_expense_note(note_id: str, current_user: dict = Depends(get_current_user)):
+    success = database.delete_expense_note(note_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Nota de gasto no encontrada.")
+    return {"message": "Success"}
+
 # --- EPIC 2: AUTHENTICATION ---
 
 @app.post("/api/auth/register", response_model=UserOut)

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { DollarSign, AlertCircle, Calendar } from 'lucide-react';
+import { DollarSign, AlertCircle, Calendar, FileText, ExternalLink } from 'lucide-react';
 import * as api from '../services/api';
 import type { DashboardSummary } from '../types';
 import ExpenseByCategoryChart from '../components/charts/ExpenseByCategoryChart';
@@ -30,12 +30,13 @@ export default function DashboardPage() {
     }
 
     const totalSpent = summary.total_spent || 0;
+    const recentNotes = summary.recent_notes || [];
 
     return (
         <div className="animate-slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '2rem', maxWidth: '1200px', margin: '0 auto' }}>
             <div>
                 <h2 style={{ fontSize: '2rem', fontWeight: 600 }}>Vista General</h2>
-                <p style={{ color: 'var(--text-muted)' }}>Métricas clave y resumen analítico.</p>
+                <p style={{ color: 'var(--text-muted)' }}>Métricas clave y resumen de notas de gastos y facturas.</p>
             </div>
 
             {/* KPIs */}
@@ -45,8 +46,10 @@ export default function DashboardPage() {
                         <DollarSign size={28} />
                     </div>
                     <div>
-                        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '0.2rem' }}>Gasto Histórico Total</p>
-                        <h3 style={{ fontSize: '1.8rem', fontWeight: 700, margin: 0 }}>${totalSpent.toLocaleString(undefined, { minimumFractionDigits: 2 })}</h3>
+                        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '0.2rem' }}>Total en Facturas / Notas</p>
+                        <h3 style={{ fontSize: '1.8rem', fontWeight: 700, margin: 0 }}>
+                            ${totalSpent.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        </h3>
                     </div>
                 </div>
 
@@ -57,7 +60,7 @@ export default function DashboardPage() {
                     <div>
                         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '0.2rem' }}>Top Categoría</p>
                         <h3 style={{ fontSize: '1.4rem', fontWeight: 600, margin: 0, textTransform: 'capitalize' }}>
-                            {Object.entries(summary.spending_by_category).sort((a,b)=>b[1]-a[1])[0]?.[0] || 'Ninguna'}
+                            {Object.entries(summary.spending_by_category).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Ninguna'}
                         </h3>
                     </div>
                 </div>
@@ -69,7 +72,7 @@ export default function DashboardPage() {
                     <div>
                         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '0.2rem' }}>Mes más alto</p>
                         <h3 style={{ fontSize: '1.4rem', fontWeight: 600, margin: 0 }}>
-                            {Object.entries(summary.monthly_trend).sort((a,b)=>b[1]-a[1])[0]?.[0] || 'N/A'}
+                            {Object.entries(summary.monthly_trend).sort((a, b) => b[1] - a[1])[0]?.[0] || 'N/A'}
                         </h3>
                     </div>
                 </div>
@@ -87,7 +90,7 @@ export default function DashboardPage() {
                 </div>
 
                 <div className="glass-panel" style={{ padding: '1.5rem' }}>
-                    <h3 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: '1rem' }}>Evolución del Gasto (Mensual)</h3>
+                    <h3 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: '1rem' }}>Evolución de Facturas / Notas (Mensual)</h3>
                     {Object.keys(summary.monthly_trend).length > 0 ? (
                         <MonthlyTrendChart data={summary.monthly_trend} />
                     ) : (
@@ -96,34 +99,99 @@ export default function DashboardPage() {
                 </div>
             </div>
 
-            {/* Recent Expenses Table */}
+            {/* Recent Expense Notes / Invoices Table */}
             <div className="glass-panel" style={{ padding: '1.5rem' }}>
-                <h3 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: '1rem' }}>Gastos Recientes</h3>
-                {summary.recent_expenses.length > 0 ? (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                    <h3 style={{ fontSize: '1.2rem', fontWeight: 600, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <FileText size={20} color="var(--primary)" />
+                        Notas de Gastos y Facturas Recientes
+                    </h3>
+                    {summary.total_notes !== undefined && (
+                        <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                            {summary.total_notes} {summary.total_notes === 1 ? 'registro' : 'registros'}
+                        </span>
+                    )}
+                </div>
+                {recentNotes.length > 0 ? (
                     <div style={{ overflowX: 'auto' }}>
                         <table style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
                             <thead>
                                 <tr style={{ borderBottom: '1px solid var(--card-border)', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
                                     <th style={{ padding: '0.75rem' }}>Fecha</th>
+                                    <th style={{ padding: '0.75rem' }}>Folio / Factura</th>
+                                    <th style={{ padding: '0.75rem' }}>Título</th>
                                     <th style={{ padding: '0.75rem' }}>Categoría</th>
-                                    <th style={{ padding: '0.75rem' }}>Descripción</th>
+                                    <th style={{ padding: '0.75rem' }}>Estado</th>
+                                    <th style={{ padding: '0.75rem' }}>Archivo</th>
                                     <th style={{ padding: '0.75rem' }}>Monto</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {summary.recent_expenses.map((exp, idx) => (
-                                    <tr key={idx} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                                        <td style={{ padding: '0.75rem' }}>{exp.date}</td>
-                                        <td style={{ padding: '0.75rem' }}>{exp.category}</td>
-                                        <td style={{ padding: '0.75rem', color: 'var(--text-muted)' }}>{exp.description}</td>
-                                        <td style={{ padding: '0.75rem', fontWeight: 600 }}>${exp.amount.toLocaleString()}</td>
+                                {recentNotes.map((note) => (
+                                    <tr key={note.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                                        <td style={{ padding: '0.75rem' }}>{note.date}</td>
+                                        <td style={{ padding: '0.75rem', color: '#38bdf8', fontWeight: 500 }}>
+                                            {note.invoice_number || '-'}
+                                        </td>
+                                        <td style={{ padding: '0.75rem' }}>{note.title}</td>
+                                        <td style={{ padding: '0.75rem', color: 'var(--text-muted)' }}>
+                                            {note.category || 'Sin categoría'}
+                                        </td>
+                                        <td style={{ padding: '0.75rem' }}>
+                                            <span
+                                                style={{
+                                                    fontSize: '0.75rem',
+                                                    fontWeight: 600,
+                                                    padding: '0.2rem 0.55rem',
+                                                    borderRadius: '999px',
+                                                    background:
+                                                        note.status === 'REVISADA'
+                                                            ? 'rgba(16, 185, 129, 0.15)'
+                                                            : note.status === 'ARCHIVADA'
+                                                                ? 'rgba(148, 163, 184, 0.15)'
+                                                                : 'rgba(245, 158, 11, 0.15)',
+                                                    color:
+                                                        note.status === 'REVISADA'
+                                                            ? '#10b981'
+                                                            : note.status === 'ARCHIVADA'
+                                                                ? '#94a3b8'
+                                                                : '#f59e0b',
+                                                }}
+                                            >
+                                                {note.status}
+                                            </span>
+                                        </td>
+                                        <td style={{ padding: '0.75rem' }}>
+                                            {note.receipt_url ? (
+                                                <a
+                                                    href={note.receipt_url}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    style={{
+                                                        display: 'inline-flex',
+                                                        alignItems: 'center',
+                                                        gap: '0.25rem',
+                                                        color: 'var(--secondary)',
+                                                        textDecoration: 'none',
+                                                        fontSize: '0.85rem',
+                                                    }}
+                                                >
+                                                    <ExternalLink size={14} /> Ver Factura
+                                                </a>
+                                            ) : (
+                                                <span style={{ color: 'var(--text-muted)' }}>-</span>
+                                            )}
+                                        </td>
+                                        <td style={{ padding: '0.75rem', fontWeight: 600 }}>
+                                            ${(note.estimated_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                     </div>
                 ) : (
-                    <p style={{ color: 'var(--text-muted)' }}>No hay gastos registrados todavía.</p>
+                    <p style={{ color: 'var(--text-muted)' }}>No hay notas de gastos ni facturas registradas todavía.</p>
                 )}
             </div>
         </div>
