@@ -225,3 +225,23 @@ export interface ExpenseNote {
 }
 
 export type ExpenseNoteInput = Omit<ExpenseNote, 'id'>;
+
+export interface PendingExpense {
+    id: string;
+    amount: number;
+    description: string;
+    category: string;
+    subcategory?: string;
+    crop_cycle?: string;
+    plot_id?: string;
+    provider_name?: string;
+    date: string;
+    due_date?: string;
+    priority: 'Alta' | 'Media' | 'Baja' | string;
+    status: 'PENDIENTE' | 'COMPLETADO' | string;
+    notes?: string;
+    receipt_url?: string;
+    converted_expense_id?: string;
+}
+
+export type PendingExpenseInput = Omit<PendingExpense, 'id'>;

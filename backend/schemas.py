@@ -335,3 +335,32 @@ class ExpenseNote(ExpenseNoteBase):
 
     class Config:
         from_attributes = True
+
+
+class PendingExpenseBase(BaseModel):
+    amount: float = 0.0
+    description: str
+    category: str
+    subcategory: Optional[str] = None
+    crop_cycle: Optional[str] = None
+    plot_id: Optional[str] = None
+    provider_name: Optional[str] = None
+    date: str
+    due_date: Optional[str] = None
+    priority: str = "Media"  # Alta, Media, Baja
+    status: str = "PENDIENTE"  # PENDIENTE, COMPLETADO
+    notes: Optional[str] = None
+    receipt_url: Optional[str] = None
+    converted_expense_id: Optional[str] = None
+    entity_type: str = "PENDING_EXPENSE"
+
+
+class PendingExpenseCreate(PendingExpenseBase):
+    pass
+
+
+class PendingExpense(PendingExpenseBase):
+    id: str
+
+    class Config:
+        from_attributes = True

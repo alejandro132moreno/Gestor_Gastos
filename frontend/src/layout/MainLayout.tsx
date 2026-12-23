@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Receipt, ScrollText, Building2, Wallet, Network, RefreshCcw, Package, LogOut, Truck, ClipboardList, StickyNote } from 'lucide-react';
+import { LayoutDashboard, Receipt, ScrollText, Building2, Wallet, Network, RefreshCcw, Package, LogOut, Truck, StickyNote, Clock } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import * as api from '../services/api';
 import '../index.css';
@@ -55,14 +55,12 @@ export default function MainLayout() {
                         <NavLink to="/categories" current={location.pathname} icon={<ScrollText size={18} />} text="Categorías" />
                     )}
                     <NavLink to="/expenses" current={location.pathname} icon={<Receipt size={18} />} text="Gastos" />
+                    <NavLink to="/pendientes" current={location.pathname} icon={<Clock size={18} />} text="Pendientes" />
                     <NavLink to="/expense-notes" current={location.pathname} icon={<StickyNote size={18} />} text="Notas Gastos" />
                     {(user?.role === 'Admin' || user?.role === 'Gerente') && (
                         <NavLink to="/budgets" current={location.pathname} icon={<Wallet size={18} />} text="Presupuestos" />
                     )}
-                    {(user?.role === 'Admin' || user?.role === 'Gerente') && (
-                        <NavLink to="/plots" current={location.pathname} icon={<Network size={18} />} text="Lotes" />
-                    )}
-                    <NavLink to="/plot-forms" current={location.pathname} icon={<ClipboardList size={18} />} text="Formularios" />
+                    <NavLink to="/plots" current={location.pathname} icon={<Network size={18} />} text="Lotes y Formularios" />
                     {(user?.role === 'Admin' || user?.role === 'Gerente' || user?.role === 'Supervisor') && (
                         <NavLink to="/crop-cycles" current={location.pathname} icon={<RefreshCcw size={18} />} text="Ciclos" />
                     )}

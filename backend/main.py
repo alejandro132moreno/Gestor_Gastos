@@ -357,6 +357,61 @@ def delete_expense_note(note_id: str, current_user: dict = Depends(get_current_u
         raise HTTPException(status_code=404, detail="Nota de gasto no encontrada.")
     return {"message": "Success"}
 
+
+# --- PENDING EXPENSES (Pendientes) ---
+@app.post("/api/pending-expenses", response_model=schemas.PendingExpense)
+def create_pending_expense(pending: schemas.PendingExpenseCreate, current_user: dict = Depends(get_current_user)):
+    return database.create_pending_expense(pending.model_dump())
+
+@app.get("/api/pending-expenses", response_model=List[schemas.PendingExpense])
+def get_pending_expenses(
+    category: Optional[str] = Query(None),
+    status: Optional[str] = Query(None),
+    priority: Optional[str] = Query(None),
+    date_start: Optional[str] = Query(None),
+    date_end: Optional[str] = Query(None),
+    limit: Optional[int] = Query(None),
+    offset: int = Query(0),
+    current_user: dict = Depends(get_current_user),
+):
+    return database.get_pending_expenses(
+        category=category,
+        status=status,
+        priority=priority,
+        date_start=date_start,
+        date_end=date_end,
+        limit=limit,
+        offset=offset,
+    )
+
+@app.put("/api/pending-expenses/{pending_id}", response_model=schemas.PendingExpense)
+def update_pending_expense(pending_id: str, pending: schemas.PendingExpenseCreate, current_user: dict = Depends(get_current_user)):
+    res = database.update_pending_expense(pending_id, pending.model_dump())
+    if not res:
+        raise HTTPException(status_code=404, detail="Pendiente no encontrado.")
+    return res
+
+@app.post("/api/pending-expenses/{pending_id}/convert")
+def convert_pending_to_expense(
+    pending_id: str,
+    payment_date: Optional[str] = Query(None),
+    current_user: dict = Depends(get_current_user),
+):
+    try:
+        res = database.convert_pending_to_expense(pending_id, payment_date=payment_date)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if not res:
+        raise HTTPException(status_code=404, detail="Pendiente no encontrado.")
+    return res
+
+@app.delete("/api/pending-expenses/{pending_id}")
+def delete_pending_expense(pending_id: str, current_user: dict = Depends(check_roles(["Admin", "Gerente", "Supervisor"]))):
+    success = database.delete_pending_expense(pending_id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Pendiente no encontrado.")
+    return {"message": "Success"}
+
 # --- EPIC 2: AUTHENTICATION ---
 
 @app.post("/api/auth/register", response_model=UserOut)

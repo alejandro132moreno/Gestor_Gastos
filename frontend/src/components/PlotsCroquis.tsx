@@ -20,6 +20,8 @@ interface CroquisZone {
 interface PlotsCroquisProps {
     plots: Plot[];
     onCreateFromCroquis: (name: string, type: string) => void;
+    onOpenForms?: (plotId: string) => void;
+    canManagePlots?: boolean;
 }
 
 const CROQUIS_ZONES: CroquisZone[] = [
@@ -95,7 +97,7 @@ const CROQUIS_ZONES: CroquisZone[] = [
     { key: 'lote-2', name: 'Lote 2', x: 800, y: 372, w: 170, h: 118, fill: '#9bc2ee', plotType: 'suelo_abierto' },
 ];
 
-export default function PlotsCroquis({ plots, onCreateFromCroquis }: PlotsCroquisProps) {
+export default function PlotsCroquis({ plots, onCreateFromCroquis, onOpenForms, canManagePlots = true }: PlotsCroquisProps) {
     const [selectedZone, setSelectedZone] = useState<CroquisZone | null>(null);
     const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
@@ -305,16 +307,28 @@ export default function PlotsCroquis({ plots, onCreateFromCroquis }: PlotsCroqui
 
                     <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                         {matchedPlot ? (
-                            <Link
-                                to={`/plot-forms?plotId=${matchedPlot.id}`}
-                                className="btn"
-                                style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', textDecoration: 'none', padding: '0.55rem 1rem', fontSize: '0.9rem' }}
-                            >
-                                <ClipboardList size={16} />
-                                Ver / Crear Formularios
-                            </Link>
+                            onOpenForms ? (
+                                <button
+                                    type="button"
+                                    className="btn"
+                                    onClick={() => onOpenForms(matchedPlot.id)}
+                                    style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', padding: '0.55rem 1rem', fontSize: '0.9rem' }}
+                                >
+                                    <ClipboardList size={16} />
+                                    Ver / Crear Formularios
+                                </button>
+                            ) : (
+                                <Link
+                                    to={`/plots?tab=formularios&plotId=${matchedPlot.id}`}
+                                    className="btn"
+                                    style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', textDecoration: 'none', padding: '0.55rem 1rem', fontSize: '0.9rem' }}
+                                >
+                                    <ClipboardList size={16} />
+                                    Ver / Crear Formularios
+                                </Link>
+                            )
                         ) : (
-                            !selectedZone.isUtility && (
+                            !selectedZone.isUtility && canManagePlots && (
                                 <button
                                     type="button"
                                     className="btn"

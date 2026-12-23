@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { Expense, ExpenseInput, Category, CategoryInput, Budget, BudgetInput, InventoryItem, InventoryItemInput, Provider, ProviderInput, PlotForm, PlotFormInput, ExpenseNote, ExpenseNoteInput } from '../types';
+import type { Expense, ExpenseInput, Category, CategoryInput, Budget, BudgetInput, InventoryItem, InventoryItemInput, Provider, ProviderInput, PlotForm, PlotFormInput, ExpenseNote, ExpenseNoteInput, PendingExpense, PendingExpenseInput } from '../types';
 import { useAuthStore } from '../store/useAuthStore';
 
 const API_URL = 'http://localhost:8000';
@@ -450,5 +450,55 @@ export const deleteExpenseNote = async (id: string): Promise<boolean> => {
         return true;
     } catch (e) {
         console.error(e); return false;
+    }
+};
+
+// --- PENDING EXPENSES (Pendientes) ---
+export const fetchPendingExpenses = async (params?: any): Promise<PendingExpense[]> => {
+    try {
+        const { data } = await apiClient.get('/api/pending-expenses', { params });
+        return data;
+    } catch (e) {
+        console.error(e); return [];
+    }
+};
+
+export const createPendingExpense = async (pending: PendingExpenseInput): Promise<PendingExpense | null> => {
+    try {
+        const { data } = await apiClient.post('/api/pending-expenses', pending);
+        return data;
+    } catch (e) {
+        console.error(e);
+        throw e;
+    }
+};
+
+export const updatePendingExpense = async (id: string, pending: PendingExpenseInput): Promise<PendingExpense | null> => {
+    try {
+        const { data } = await apiClient.put(`/api/pending-expenses/${id}`, pending);
+        return data;
+    } catch (e) {
+        console.error(e);
+        throw e;
+    }
+};
+
+export const deletePendingExpense = async (id: string): Promise<boolean> => {
+    try {
+        await apiClient.delete(`/api/pending-expenses/${id}`);
+        return true;
+    } catch (e) {
+        console.error(e); return false;
+    }
+};
+
+export const convertPendingToExpense = async (id: string, paymentDate?: string): Promise<{ pending: PendingExpense; expense: Expense } | null> => {
+    try {
+        const params = paymentDate ? { payment_date: paymentDate } : undefined;
+        const { data } = await apiClient.post(`/api/pending-expenses/${id}/convert`, null, { params });
+        return data;
+    } catch (e) {
+        console.error(e);
+        throw e;
     }
 };

@@ -16,6 +16,7 @@ db = client[MONGO_DB_NAME]
 
 expenses_col = db["expenses"]
 expense_notes_col = db["expense_notes"]
+pending_expenses_col = db["pending_expenses"]
 categories_col = db["categories"]
 budgets_col = db["budgets"]
 alerts_col = db["alerts"]
@@ -40,6 +41,11 @@ def ensure_indexes() -> None:
     expense_notes_col.create_index("id", unique=True)
     expense_notes_col.create_index([("date", DESCENDING)])
     expense_notes_col.create_index("status")
+
+    pending_expenses_col.create_index("id", unique=True)
+    pending_expenses_col.create_index([("date", DESCENDING)])
+    pending_expenses_col.create_index("status")
+    pending_expenses_col.create_index("category")
 
     categories_col.create_index("id", unique=True)
     budgets_col.create_index("id", unique=True)
@@ -922,6 +928,87 @@ def delete_expense_note(note_id: str) -> bool:
     except Exception as e:
         print(f"Error al eliminar nota de gasto: {e}")
         return False
+
+
+# --- CRUD PENDING EXPENSES (Pendientes parecido a Gastos) ---
+def create_pending_expense(pending_data: dict) -> dict:
+    return _insert_entity(pending_expenses_col, pending_data, "pend_", "PENDING_EXPENSE")
+
+
+def get_pending_expenses(
+    category: str = None,
+    status: str = None,
+    priority: str = None,
+    date_start: str = None,
+    date_end: str = None,
+    limit: int = None,
+    offset: int = 0,
+) -> List[dict]:
+    query: Dict[str, Any] = {}
+    if category:
+        query["category"] = category
+    if status:
+        query["status"] = status
+    if priority:
+        query["priority"] = priority
+    if date_start or date_end:
+        date_filter: Dict[str, str] = {}
+        if date_start:
+            date_filter["$gte"] = date_start
+        if date_end:
+            date_filter["$lte"] = date_end
+        query["date"] = date_filter
+
+    cursor = pending_expenses_col.find(query, {"_id": 0}).sort([("date", DESCENDING)])
+    if offset:
+        cursor = cursor.skip(offset)
+    if limit is not None:
+        cursor = cursor.limit(limit)
+    return list(cursor)
+
+
+def update_pending_expense(pending_id: str, updates: dict) -> Optional[dict]:
+    return _update_entity(pending_expenses_col, pending_id, updates)
+
+
+def delete_pending_expense(pending_id: str) -> bool:
+    try:
+        return _delete_entity(pending_expenses_col, pending_id)
+    except Exception as e:
+        print(f"Error al eliminar pendiente: {e}")
+        return False
+
+
+def convert_pending_to_expense(pending_id: str, payment_date: Optional[str] = None) -> Optional[dict]:
+    pending = pending_expenses_col.find_one({"id": pending_id}, {"_id": 0})
+    if not pending:
+        return None
+    if pending.get("converted_expense_id"):
+        raise ValueError("Este pendiente ya fue registrado en Gastos.")
+    amount = float(pending.get("amount") or 0)
+    if amount <= 0:
+        raise ValueError("El monto debe ser mayor a 0 para registrarlo como gasto.")
+
+    expense_payload = {
+        "amount": amount,
+        "description": pending.get("description") or "Gasto desde Pendientes",
+        "category": pending.get("category") or "Otros",
+        "subcategory": pending.get("subcategory"),
+        "crop_cycle": pending.get("crop_cycle"),
+        "plot_id": pending.get("plot_id"),
+        "provider_name": pending.get("provider_name"),
+        "date": payment_date or datetime.utcnow().strftime("%Y-%m-%d"),
+        "receipt_url": pending.get("receipt_url"),
+        "inventory_items": [],
+        "entity_type": "EXPENSE",
+    }
+    created_expense = create_expense(expense_payload)
+    updated_pending = _update_entity(
+        pending_expenses_col,
+        pending_id,
+        {"status": "COMPLETADO", "converted_expense_id": created_expense["id"]},
+    )
+    return {"pending": updated_pending, "expense": created_expense}
 
 
 # --- TOKEN BLACKLIST & PASSWORDS ---
