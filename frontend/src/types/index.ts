@@ -229,6 +229,8 @@ export type ExpenseNoteInput = Omit<ExpenseNote, 'id'>;
 export interface PendingExpense {
     id: string;
     amount: number;
+    product_quantity?: number;
+    product_unit?: string;
     description: string;
     category: string;
     subcategory?: string;

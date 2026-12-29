@@ -11,6 +11,7 @@ import {
     Clock,
     ArrowRightCircle,
     Calendar,
+    Package,
 } from 'lucide-react';
 
 interface PendingExpenseListProps {
@@ -68,7 +69,7 @@ const PendingExpenseList: React.FC<PendingExpenseListProps> = ({
                 <div>Categoría</div>
                 <div>Estado / Prioridad</div>
                 <div>Fecha</div>
-                <div style={{ textAlign: 'right' }}>Monto</div>
+                <div style={{ textAlign: 'right' }}>Monto / Producto</div>
                 <div style={{ textAlign: 'center' }}>Acción</div>
             </div>
 
@@ -215,8 +216,27 @@ const PendingExpenseList: React.FC<PendingExpenseListProps> = ({
                             {new Date(item.date).toLocaleDateString()}
                         </div>
 
-                        <div style={{ fontWeight: 600, fontSize: '1.1rem', textAlign: 'right' }}>
-                            ${(item.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        <div style={{ textAlign: 'right' }}>
+                            <div style={{ fontWeight: 600, fontSize: '1.1rem' }}>
+                                ${(item.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </div>
+                            {item.product_quantity !== undefined && item.product_quantity !== null && item.product_quantity > 0 && (
+                                <div
+                                    style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '0.25rem',
+                                        fontSize: '0.8rem',
+                                        color: '#38bdf8',
+                                        fontWeight: 600,
+                                        marginTop: '0.2rem',
+                                    }}
+                                >
+                                    <Package size={12} />
+                                    {item.product_quantity.toLocaleString(undefined, { maximumFractionDigits: 3 })}{' '}
+                                    {item.product_unit || ''}
+                                </div>
+                            )}
                         </div>
 
                         <div style={{ display: 'flex', justifyContent: 'center', gap: '0.35rem' }}>

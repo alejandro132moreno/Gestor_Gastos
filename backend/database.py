@@ -989,9 +989,17 @@ def convert_pending_to_expense(pending_id: str, payment_date: Optional[str] = No
     if amount <= 0:
         raise ValueError("El monto debe ser mayor a 0 para registrarlo como gasto.")
 
+    description = pending.get("description") or "Gasto desde Pendientes"
+    prod_qty = pending.get("product_quantity")
+    prod_unit = (pending.get("product_unit") or "").strip()
+    if prod_qty is not None and float(prod_qty) > 0:
+        qty_str = f"{float(prod_qty):g}"
+        unit_suffix = f" {prod_unit}" if prod_unit else ""
+        description = f"{description} ({qty_str}{unit_suffix})"
+
     expense_payload = {
         "amount": amount,
-        "description": pending.get("description") or "Gasto desde Pendientes",
+        "description": description,
         "category": pending.get("category") or "Otros",
         "subcategory": pending.get("subcategory"),
         "crop_cycle": pending.get("crop_cycle"),

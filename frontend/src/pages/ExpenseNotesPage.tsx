@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { StickyNote, Plus, Trash2, Edit2, Search, CheckCircle2, Clock, Archive, Network, FileText, ExternalLink } from 'lucide-react';
+import { StickyNote, Plus, Trash2, Edit2, Search, CheckCircle2, Clock, Archive, Network, FileText, ExternalLink, FileBarChart2 } from 'lucide-react';
 import * as api from '../services/api';
 import type { ExpenseNote, ExpenseNoteInput, Category, Plot } from '../types';
+import ExpenseNotesReportModal from '../components/modals/ExpenseNotesReportModal';
 
 export default function ExpenseNotesPage() {
     const [notes, setNotes] = useState<ExpenseNote[]>([]);
@@ -15,6 +16,7 @@ export default function ExpenseNotesPage() {
 
     // Form state
     const [isFormOpen, setIsFormOpen] = useState(false);
+    const [isReportModalOpen, setIsReportModalOpen] = useState(false);
     const [editingNote, setEditingNote] = useState<ExpenseNote | null>(null);
     const [title, setTitle] = useState('');
     const [content, setContent] = useState('');
@@ -190,10 +192,27 @@ export default function ExpenseNotesPage() {
                         Apartado para registrar notas de gastos y facturas (aparece en el Dashboard; el apartado de Gastos no se muestra en el Dashboard).
                     </p>
                 </div>
-                <button className="btn" onClick={openCreateForm} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Plus size={20} />
-                    Nueva Nota
-                </button>
+                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <button
+                        type="button"
+                        className="btn"
+                        onClick={() => setIsReportModalOpen(true)}
+                        style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.5rem',
+                            background: 'var(--card-bg)',
+                            border: '1px solid var(--card-border)',
+                        }}
+                    >
+                        <FileBarChart2 size={20} />
+                        Generar Reporte
+                    </button>
+                    <button className="btn" onClick={openCreateForm} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <Plus size={20} />
+                        Nueva Nota
+                    </button>
+                </div>
             </div>
 
             {/* Inline Create / Edit Form */}
@@ -484,6 +503,12 @@ export default function ExpenseNotesPage() {
                     })}
                 </div>
             )}
+
+            <ExpenseNotesReportModal
+                isOpen={isReportModalOpen}
+                onClose={() => setIsReportModalOpen(false)}
+                plots={plots}
+            />
         </div>
     );
 }

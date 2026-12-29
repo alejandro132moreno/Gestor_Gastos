@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Plus, Filter, Download, Clock, CheckCircle2, DollarSign } from 'lucide-react';
+import { Plus, Filter, Download, Clock, CheckCircle2, DollarSign, Package } from 'lucide-react';
 import type { PendingExpense, PendingExpenseInput, Category, CropCycle, Plot } from '../types';
 import * as api from '../services/api';
 import PendingExpenseForm from '../components/PendingExpenseForm';
@@ -135,6 +135,8 @@ export default function PendingExpensesPage() {
         try {
             const updated = await api.updatePendingExpense(item.id, {
                 amount: item.amount,
+                product_quantity: item.product_quantity,
+                product_unit: item.product_unit,
                 description: item.description,
                 category: item.category,
                 subcategory: item.subcategory,
@@ -195,7 +197,7 @@ export default function PendingExpensesPage() {
             return;
         }
         try {
-            const headers = ['Fecha', 'Fecha Límite', 'Estado', 'Prioridad', 'Categoría', 'Descripción', 'Monto', 'Lote', 'Ciclo'];
+            const headers = ['Fecha', 'Fecha Límite', 'Estado', 'Prioridad', 'Categoría', 'Descripción', 'Total Producto', 'Unidad', 'Monto', 'Lote', 'Ciclo'];
             const rows = pendingItems.map((item) => [
                 item.date || '',
                 item.due_date || '',
@@ -203,6 +205,8 @@ export default function PendingExpensesPage() {
                 item.priority || '',
                 item.category || '',
                 `"${(item.description || '').replace(/"/g, '""')}"`,
+                item.product_quantity ?? '',
+                item.product_unit || '',
                 item.amount || 0,
                 item.plot_id || '',
                 item.crop_cycle || '',
@@ -229,10 +233,23 @@ export default function PendingExpensesPage() {
         const active = pendingItems.filter((p) => p.status !== 'COMPLETADO');
         const completed = pendingItems.filter((p) => p.status === 'COMPLETADO');
         const totalPendingAmount = active.reduce((acc, cur) => acc + (cur.amount || 0), 0);
+
+        const productTotalsByUnit: Record<string, number> = {};
+        for (const item of active) {
+            if (item.product_quantity && item.product_quantity > 0) {
+                const unit = (item.product_unit || 'Unidades').trim();
+                productTotalsByUnit[unit] = (productTotalsByUnit[unit] || 0) + item.product_quantity;
+            }
+        }
+        const productTotalsLabel = Object.entries(productTotalsByUnit)
+            .map(([unit, qty]) => `${qty.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${unit}`)
+            .join(' • ');
+
         return {
             activeCount: active.length,
             completedCount: completed.length,
             totalPendingAmount,
+            productTotalsLabel,
         };
     }, [pendingItems]);
 
@@ -286,6 +303,17 @@ export default function PendingExpensesPage() {
                     <div>
                         <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: 0 }}>Pendientes Activos</p>
                         <p style={{ fontSize: '1.35rem', fontWeight: 700, margin: 0 }}>{summary.activeCount}</p>
+                    </div>
+                </div>
+                <div className="glass-panel" style={{ padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <div style={{ background: 'rgba(16, 185, 129, 0.15)', color: 'var(--primary)', padding: '0.75rem', borderRadius: '12px' }}>
+                        <Package size={22} />
+                    </div>
+                    <div>
+                        <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: 0 }}>Total de Producto</p>
+                        <p style={{ fontSize: summary.productTotalsLabel ? '1.1rem' : '1.35rem', fontWeight: 700, margin: 0 }}>
+                            {summary.productTotalsLabel || '0'}
+                        </p>
                     </div>
                 </div>
                 <div className="glass-panel" style={{ padding: '1.25rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>

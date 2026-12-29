@@ -8,6 +8,8 @@ import * as api from '../services/api';
 const pendingSchema = z.object({
     description: z.string().min(3, 'La descripción debe tener al menos 3 caracteres'),
     amount: z.number().min(0, 'El monto no puede ser negativo'),
+    product_quantity: z.string().optional(),
+    product_unit: z.string().optional(),
     category: z.string().min(1, 'La categoría es obligatoria'),
     subcategory: z.string().optional(),
     crop_cycle: z.string().optional(),
@@ -19,6 +21,8 @@ const pendingSchema = z.object({
     status: z.string().min(1),
     notes: z.string().optional(),
 });
+
+const PRODUCT_UNITS = ['Kg', 'g', 'L', 'ml', 'Unidades', 'Piezas', 'Sacos', 'Bultos', 'Cajas', 'Toneladas'];
 
 type PendingFormData = z.infer<typeof pendingSchema>;
 
@@ -55,6 +59,8 @@ const PendingExpenseForm: React.FC<PendingExpenseFormProps> = ({
         defaultValues: {
             date: new Date().toISOString().split('T')[0],
             amount: 0,
+            product_quantity: '',
+            product_unit: 'Kg',
             priority: 'Media',
             status: 'PENDIENTE',
         },
@@ -75,6 +81,11 @@ const PendingExpenseForm: React.FC<PendingExpenseFormProps> = ({
             reset({
                 description: initialData.description,
                 amount: initialData.amount ?? 0,
+                product_quantity:
+                    initialData.product_quantity !== undefined && initialData.product_quantity !== null
+                        ? String(initialData.product_quantity)
+                        : '',
+                product_unit: initialData.product_unit || 'Kg',
                 category: initialData.category,
                 subcategory: initialData.subcategory || '',
                 crop_cycle: initialData.crop_cycle || '',
@@ -91,6 +102,8 @@ const PendingExpenseForm: React.FC<PendingExpenseFormProps> = ({
             reset({
                 description: '',
                 amount: 0,
+                product_quantity: '',
+                product_unit: 'Kg',
                 category: '',
                 subcategory: '',
                 crop_cycle: '',
@@ -107,6 +120,17 @@ const PendingExpenseForm: React.FC<PendingExpenseFormProps> = ({
     }, [initialData, reset]);
 
     const selectedCategoryName = watch('category');
+    const watchedAmount = watch('amount');
+    const watchedProductQty = watch('product_quantity');
+    const watchedProductUnit = watch('product_unit') || 'Kg';
+    const parsedProductQty = parseFloat(watchedProductQty || '');
+    const unitPricePreview =
+        !Number.isNaN(watchedAmount) &&
+        watchedAmount > 0 &&
+        !Number.isNaN(parsedProductQty) &&
+        parsedProductQty > 0
+            ? watchedAmount / parsedProductQty
+            : null;
     const selectedCategory = categories.find(
         (c) => c.name === selectedCategoryName || `${c.icon} ${c.name}` === selectedCategoryName
     );
@@ -130,9 +154,14 @@ const PendingExpenseForm: React.FC<PendingExpenseFormProps> = ({
             }
         }
 
+        const parsedQty = parseFloat(data.product_quantity || '');
+        const hasValidQty = !Number.isNaN(parsedQty) && parsedQty > 0;
+
         const payload: PendingExpenseInput = {
             description: data.description,
             amount: Number.isNaN(data.amount) ? 0 : data.amount,
+            product_quantity: hasValidQty ? parsedQty : undefined,
+            product_unit: hasValidQty ? (data.product_unit || 'Kg') : undefined,
             category: data.category,
             subcategory: data.subcategory || undefined,
             crop_cycle: data.crop_cycle || undefined,
@@ -191,6 +220,39 @@ const PendingExpenseForm: React.FC<PendingExpenseFormProps> = ({
                     )}
                 </div>
 
+                <div style={{ flex: '1 1 180px' }}>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>
+                        Total de Producto (Opcional)
+                    </label>
+                    <input
+                        className="glass-input"
+                        type="number"
+                        step="any"
+                        min="0"
+                        placeholder="Ej. 25"
+                        {...register('product_quantity')}
+                    />
+                </div>
+
+                <div style={{ flex: '0 1 150px', minWidth: '130px' }}>
+                    <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>Unidad</label>
+                    <select className="glass-input" {...register('product_unit')}>
+                        {PRODUCT_UNITS.map((unit) => (
+                            <option key={unit} value={unit}>
+                                {unit}
+                            </option>
+                        ))}
+                    </select>
+                </div>
+            </div>
+
+            {unitPricePreview !== null && (
+                <div style={{ fontSize: '0.82rem', color: 'var(--primary)', marginTop: '-0.5rem', fontWeight: 500 }}>
+                    Precio unitario estimado: ${unitPricePreview.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })} / {watchedProductUnit}
+                </div>
+            )}
+
+            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
                 <div style={{ flex: '1 1 180px' }}>
                     <label style={{ display: 'block', marginBottom: '0.5rem', color: 'var(--text-muted)' }}>Fecha</label>
                     <input className="glass-input" type="date" {...register('date')} />

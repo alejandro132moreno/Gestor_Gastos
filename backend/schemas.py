@@ -339,6 +339,8 @@ class ExpenseNote(ExpenseNoteBase):
 
 class PendingExpenseBase(BaseModel):
     amount: float = 0.0
+    product_quantity: Optional[float] = None
+    product_unit: Optional[str] = None
     description: str
     category: str
     subcategory: Optional[str] = None
